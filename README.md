@@ -56,6 +56,16 @@ TNL-SPH is a high-performance Smoothed Particle Hydrodynamics code for simulatio
    This will initialize the example using the default configuration prepared in the [template](examples/WCSPH-DBC/damBreak2D_WCSPH-DBC/template)
    file. Use the `--help` option to see the options available in `init.py` and `run.py`.
 
+
+
+
+## Citing
+
+If you use TNL-SPH in your scientific projects, please cite the following paper in your publications:
+
+- T. Halada, L. Beneš, J. Klinkovský, T. Oberhuber, [TNL-SPH: Open-source modular SPH solver for modern computing platforms based on GPU accelerators](https://www.sciencedirect.com/science/article/pii/S0010465526001566), Computer Physics Communications, 326 (2026)
+
+
 ## Getting involved
 
 The TNL project welcomes and encourages participation by everyone. While most of the work for TNL
