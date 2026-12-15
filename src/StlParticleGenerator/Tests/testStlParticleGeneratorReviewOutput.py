@@ -32,7 +32,7 @@ class ReviewOutputTest(GeneratorIntegrationTest):
             self.generation_arguments(self.hollow_stl, output),
             output,
         )
-        self.assertEqual(len(first.points), 99)
+        self.assertEqual(len(first.points), 26)
         original = output.read_bytes()
         self.assertGreater(len(original), OUTPUT_SIZE_LIMIT)
         self.assertTrue(output.is_file())

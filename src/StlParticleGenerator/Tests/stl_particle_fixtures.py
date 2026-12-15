@@ -106,9 +106,14 @@ def expected_non_solid(bounds: Bounds, spacing: float, boxes: list[Box]) -> set[
     return retained
 
 
-def hollow_points() -> set[Point]:
-    return expected_non_solid(HOLLOW_BOUNDS, UNIT_SPACING, [OUTER_BOX, INNER_BOX])
+def expected_inside(bounds: Bounds, spacing: float, boxes: list[Box]) -> set[Point]:
+    """Complement the raw non-solid parity with the public inside-volume selection."""
+    return lattice_centers(bounds, spacing) - expected_non_solid(bounds, spacing, boxes)
 
 
-def solid_points() -> set[Point]:
-    return expected_non_solid(OUTER_BOX, UNIT_SPACING, [OUTER_BOX])
+def hollow_inside_points() -> set[Point]:
+    return expected_inside(HOLLOW_BOUNDS, UNIT_SPACING, [OUTER_BOX, INNER_BOX])
+
+
+def solid_inside_points() -> set[Point]:
+    return expected_inside(OUTER_BOX, UNIT_SPACING, [OUTER_BOX])

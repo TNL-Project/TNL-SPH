@@ -21,7 +21,7 @@ import testStlParticleGeneratorNumerics as numerical_cases
 import testStlParticleGeneratorRealPipe as real_pipe_cases
 import testStlParticleGeneratorReviewCli as review_cli_cases
 import testStlParticleGeneratorReviewOutput as review_output_cases
-from stl_particle_fixtures import expected_non_solid, write_binary_boxes
+from stl_particle_fixtures import expected_inside, write_binary_boxes
 from stl_particle_test_common import cleanup_owned_directory
 from vtk_particle_reader import read_particle_vtk
 
@@ -42,6 +42,12 @@ class StlParticleGeneratorCliTest(unittest.TestCase):
         self.distant_stl = write_binary_boxes(
             Path(temporary_directory.name) / "distant.stl",
             [((10.0, 10.0, 10.0), (12.0, 12.0, 12.0))],
+        )
+        self.local_bounds = ((-1.0, -1.0, -1.0), (1.0, 1.0, 1.0))
+        self.local_box = [self.local_bounds]
+        self.local_stl = write_binary_boxes(
+            Path(temporary_directory.name) / "local-inside.stl",
+            self.local_box,
         )
 
     def invoke(self, arguments: list[str]) -> subprocess.CompletedProcess:
@@ -76,13 +82,15 @@ class StlParticleGeneratorCliTest(unittest.TestCase):
             self.assertIn(option, help_result.stdout)
         self.assert_failure(self.valid_arguments() + ["--help"], "--help")
 
-        valid_result = self.invoke(self.valid_arguments() + ["--seed", "0", "0", "0"])
+        valid_arguments = self.valid_arguments() + ["--seed", "0", "0", "0"]
+        valid_arguments[valid_arguments.index("--input") + 1] = str(self.local_stl)
+        valid_result = self.invoke(valid_arguments)
         valid_diagnostic = valid_result.stdout + valid_result.stderr
         self.assertEqual(valid_result.returncode, 0, valid_diagnostic)
         self.assertNotIn("unknown", valid_diagnostic.lower())
         self.assertNotIn("missing", valid_diagnostic.lower())
         parsed = read_particle_vtk(self.output)
-        expected = expected_non_solid(((-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)), 0.5, [])
+        expected = expected_inside(self.local_bounds, 0.5, self.local_box)
         self.assertEqual(set(parsed.points), expected)
 
     def test_cli_missing_and_empty_required_options(self) -> None:

@@ -196,10 +196,10 @@ main( int argc, char* argv[] )
       Dimensions snapped{ 0, 0, 0 };
       if( options.seed ) {
          snapped = snappedSeedIndex( options.lattice, *options.seed );
-         keepMask = filterNonSolidRegion( buildNonSolidMask( rays, options.lattice ), options.lattice, options.seed );
+         keepMask = filterNonSolidRegion( buildInsideMask( rays, options.lattice ), options.lattice, options.seed );
       }
       else
-         keepMask = buildNonSolidMask( rays, options.lattice );
+         keepMask = buildInsideMask( rays, options.lattice );
 
       ParticleSystem particles;
       const ParticleGenerationStats stats = createCartesianParticles( options.lattice, keepMask, particles );

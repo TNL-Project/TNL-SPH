@@ -53,12 +53,13 @@ class GeneratorIntegrationTest(unittest.TestCase):
         output_path: Path,
         seed: Point | None = None,
         bounds: tuple[Point, Point] = HOLLOW_BOUNDS,
+        spacing: float = 1.0,
     ) -> list[str]:
         minimum, maximum = bounds
         arguments = [
             "--input", str(input_path),
             "--output", str(output_path),
-            "--spacing", "1",
+            "--spacing", str(spacing),
             "--min", *(str(value) for value in minimum),
             "--max", *(str(value) for value in maximum),
         ]

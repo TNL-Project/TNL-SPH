@@ -273,6 +273,30 @@ makeCube( const Vertex& minimum = { 0.0F, 0.0F, 0.0F }, const Vertex& maximum = 
    return triangles;
 }
 
+std::vector< Triangle >
+reversedWinding( std::vector< Triangle > triangles )
+{
+   for( Triangle& triangle : triangles )
+      std::swap( triangle[ 1 ], triangle[ 2 ] );
+   return triangles;
+}
+
+void
+requireRetainedTriangles( const TriangleMesh& mesh, const std::vector< Triangle >& expected )
+{
+   HostArray< MeshTriangle > actual;
+   actual = mesh.triangles;
+   require( actual.getSize() == static_cast< Index >( expected.size() ), "retained triangle count differs from expected sequence" );
+   for( std::size_t triangle = 0; triangle < expected.size(); ++triangle )
+      for( std::size_t vertex = 0; vertex < 3; ++vertex )
+         for( std::size_t axis = 0; axis < 3; ++axis ) {
+            const Vertex& point = expected[ triangle ][ vertex ];
+            const float coordinate = axis == 0 ? point.x : ( axis == 1 ? point.y : point.z );
+            require( actual[ static_cast< Index >( triangle ) ].vertices[ vertex ][ axis ] == coordinate,
+                     "retained triangle vertices changed identity or order at triangle " + std::to_string( triangle ) );
+         }
+}
+
 void
 appendUint32( std::vector< std::uint8_t >& bytes, std::uint32_t value )
 {
@@ -538,6 +562,50 @@ testTypedTriangleStorageAndNormalIndependence( const TemporaryDirectory& tempora
 }
 
 void
+testOuterSurfaceSelection( const TemporaryDirectory& temporary )
+{
+   std::vector< Triangle > oneShell = makeCube( { 0.0F, 0.0F, 0.0F }, { 3.0F, 3.0F, 3.0F } );
+   const std::vector< Triangle > inner = reversedWinding( makeCube( { 1.0F, 1.0F, 1.0F }, { 2.0F, 2.0F, 2.0F } ) );
+   oneShell.insert( oneShell.end(), inner.begin(), inner.end() );
+   const TriangleMesh selected = readBinaryStl( temporary.write( "outer-one-shell.stl", makeBinaryStl( oneShell, 24 ) ) );
+   require( selected.triangles.getSize() == 12,
+            "a nested opposite-orientation surface must be removed, not emitted as a thin wall" );
+   requireRetainedTriangles( selected, std::vector< Triangle >( oneShell.begin(), oneShell.begin() + 12 ) );
+
+   const TriangleMesh standalone =
+      readBinaryStl( temporary.write( "standalone-reversed.stl", makeBinaryStl( reversedWinding( makeCube() ), 12 ) ) );
+   require( standalone.triangles.getSize() == 12, "a standalone reversed outer component must not be discarded" );
+
+   std::vector< Triangle > twoShells = makeCube( { 0.0F, 0.0F, 0.0F }, { 4.0F, 4.0F, 4.0F } );
+   const std::vector< Triangle > outerUnderside = reversedWinding( makeCube( { 0.5F, 0.5F, 0.5F }, { 3.5F, 3.5F, 3.5F } ) );
+   twoShells.insert( twoShells.end(), outerUnderside.begin(), outerUnderside.end() );
+   appendCube( twoShells, { 1.0F, 1.0F, 1.0F }, { 3.0F, 3.0F, 3.0F } );
+   const std::vector< Triangle > innerUnderside = reversedWinding( makeCube( { 1.5F, 1.5F, 1.5F }, { 2.5F, 2.5F, 2.5F } ) );
+   twoShells.insert( twoShells.end(), innerUnderside.begin(), innerUnderside.end() );
+   const TriangleMesh nested = readBinaryStl( temporary.write( "outer-two-shells.stl", makeBinaryStl( twoShells, 48 ) ) );
+   require( nested.triangles.getSize() == 24,
+            "opposite-orientation undersides must be removed while same-orientation nested boundaries remain; retained "
+               + std::to_string( nested.triangles.getSize() ) );
+   std::vector< Triangle > expectedNested( twoShells.begin(), twoShells.begin() + 12 );
+   expectedNested.insert( expectedNested.end(), twoShells.begin() + 24, twoShells.begin() + 36 );
+   requireRetainedTriangles( nested, expectedNested );
+
+   std::vector< Triangle > inconsistent = makeCube();
+   std::swap( inconsistent[ 0 ][ 1 ], inconsistent[ 0 ][ 2 ] );
+   expectReaderRejected( "inconsistent shared-edge winding",
+                         temporary.write( "inconsistent-winding.stl", makeBinaryStl( inconsistent, 12 ) ),
+                         "winding" );
+
+   std::vector< Triangle > touching = makeCube();
+   const std::vector< Triangle > touchingInner = reversedWinding( makeCube( { 1.0F, 1.0F, 2.0F }, { 2.0F, 2.0F, 3.0F } ) );
+   touching.insert( touching.end(), touchingInner.begin(), touchingInner.end() );
+   expectReaderRejected( "touching parent and child surfaces",
+                         temporary.write( "touching-components.stl", makeBinaryStl( touching, 24 ) ),
+                         "touch" );
+   std::cout << "PASS outer-surface component selection and winding validation\n";
+}
+
+void
 testSolidAndHollowShells( const TemporaryDirectory& temporary )
 {
    const TriangleMesh solid = readBinaryStl( temporary.write( "solid-classify.stl", makeBinaryStl( makeCube(), 12 ) ) );
@@ -720,6 +788,7 @@ main()
       const TemporaryDirectory temporary;
       testBinaryReader( temporary );
       testTypedTriangleStorageAndNormalIndependence( temporary );
+      testOuterSurfaceSelection( temporary );
       testSolidAndHollowShells( temporary );
       testCroppedSurfaceAndDiagonals( temporary );
       testInvalidCsrRejection();

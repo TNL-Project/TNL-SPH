@@ -49,47 +49,49 @@ class NumericalGenerationTest(GeneratorIntegrationTest):
         ):
             self.assertIn(text, result.stdout)
 
-    def test_numeric_non_divisible_remote_mesh_has_exact_six_centers(self) -> None:
-        # Given no XY ray can hit the remote closed cube and the centered lattice is exact.
-        mesh = write_binary_boxes(
-            self.root / "remote.stl",
-            [((10.0, 10.0, 10.0), (12.0, 12.0, 12.0))],
-        )
+    def test_numeric_non_divisible_enclosing_mesh_has_exact_six_centers(self) -> None:
+        # Given a closed cube enclosing all six exact non-divisible lattice centers.
+        mesh = write_binary_boxes(self.root / "enclosing.stl", [NON_DIVISIBLE_BOUNDS])
         expected = {
             (x, y, 0.875)
             for x in (0.625, 1.625, 2.625)
             for y in (0.75, 1.75)
         }
-        # When the real CLI runs, no-hit columns produce all six non-solid centers.
+        # When the real CLI runs, all six centers are selected as inside.
         self.assert_exact_points(mesh, NON_DIVISIBLE_BOUNDS, 1.0, expected, "3 x 2 x 1", 0, "non-divisible")
 
     def test_numeric_full_mesh_crop_retains_crossings_below_requested_z(self) -> None:
         # Given a cube extending from Z=-10 through Z=1 and requested Z=0..2.
         mesh = write_binary_boxes(self.root / "cropped.stl", [CROPPED_BOX])
-        expected = {(x, y, 1.5) for x in (0.5, 1.5) for y in (0.5, 1.5)}
-        # When all full-mesh crossings are used, only the four top centers are fluid.
+        expected = {(x, y, 0.5) for x in (0.5, 1.5) for y in (0.5, 1.5)}
+        # When all full-mesh crossings are used, the four lower centers are inside.
         self.assert_exact_points(mesh, ((0.0, 0.0, 0.0), (2.0, 2.0, 2.0)), 1.0, expected, "2 x 2 x 2", 4, "cropped")
 
-    def test_numeric_entry_is_solid_and_exit_is_non_solid(self) -> None:
+    def test_numeric_entry_and_interior_are_inside_exit_is_excluded(self) -> None:
         # Given centers exactly on Z=0 entry, Z=1 interior, and Z=2 exit.
         mesh = write_binary_boxes(self.root / "surface.stl", [SURFACE_BOX])
-        expected = {(0.5, 0.5, 2.0)}
-        # When half-open crossing pairs are applied, only the exact exit center remains.
-        self.assert_exact_points(mesh, ((0.0, 0.0, -0.5), (1.0, 1.0, 2.5)), 1.0, expected, "1 x 1 x 3", 2, "surface")
+        expected = {(0.5, 0.5, 0.0), (0.5, 0.5, 1.0)}
+        # When half-open crossing pairs are applied, the exact exit center is excluded.
+        self.assert_exact_points(mesh, ((0.0, 0.0, -0.5), (1.0, 1.0, 2.5)), 1.0, expected, "1 x 1 x 3", 1, "surface")
 
-    def test_numeric_shared_triangulation_diagonals_have_zero_unseeded_points(self) -> None:
+    def test_numeric_shared_triangulation_diagonals_retain_all_64_inside_points(self) -> None:
         # Given h=0.5 centers, including rays that pass through shared face diagonals.
         mesh = write_binary_boxes(self.root / "diagonal.stl", [FULL_CUBE])
-        # When crossing ties are counted once through the CLI, all 64 centers are solid.
-        self.assert_exact_points(mesh, FULL_CUBE, 0.5, set(), "4 x 4 x 4", 64, "diagonal")
-        self.assertEqual(read_particle_vtk(self.root / "diagonal.vtk").offsets, (0,))
+        expected = {
+            (x, y, z)
+            for x in (0.25, 0.75, 1.25, 1.75)
+            for y in (0.25, 0.75, 1.25, 1.75)
+            for z in (0.25, 0.75, 1.25, 1.75)
+        }
+        # When crossing ties are counted once through the CLI, all 64 inside centers remain.
+        self.assert_exact_points(mesh, FULL_CUBE, 0.5, expected, "4 x 4 x 4", 0, "diagonal")
 
     def test_numeric_overlap_uses_global_even_odd_parity(self) -> None:
         # Given independently closed overlapping boxes, not a Boolean-union solid.
         mesh = write_binary_boxes(self.root / "overlap.stl", list(OVERLAP_BOXES))
-        expected = {(0.5, 0.5, 1.5)}
-        # When global sorted crossing parity is used, only the overlap center remains.
-        self.assert_exact_points(mesh, ((0.0, 0.0, 0.0), (1.0, 1.0, 3.0)), 1.0, expected, "1 x 1 x 3", 2, "overlap")
+        expected = {(0.5, 0.5, 0.5), (0.5, 0.5, 2.5)}
+        # When global sorted crossing parity is used, the two non-overlap centers remain inside.
+        self.assert_exact_points(mesh, ((0.0, 0.0, 0.0), (1.0, 1.0, 3.0)), 1.0, expected, "1 x 1 x 3", 1, "overlap")
 
     def test_numeric_malformed_meshes_fail_case_specifically_without_vtk(self) -> None:
         # Given byte-valid containers altered independently at the STL trust boundary.

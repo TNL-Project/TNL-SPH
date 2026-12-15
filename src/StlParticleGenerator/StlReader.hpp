@@ -4,6 +4,7 @@
 #pragma once
 
 #include "StlReader.h"
+#include "MeshComponents.h"
 
 #include <algorithm>
 #include <array>
@@ -23,55 +24,6 @@
 
 namespace TNL::StlParticleGenerator {
 namespace detail {
-
-struct ExactVertex
-{
-   std::array< float, 3 > coordinates{};
-
-   void
-   canonicalizeSignedZero()
-   {
-      for( float& coordinate : coordinates )
-         if( coordinate == 0.0F )
-            coordinate = 0.0F;
-   }
-
-   bool
-   operator==( const ExactVertex& ) const = default;
-
-   bool
-   operator<( const ExactVertex& other ) const
-   {
-      return coordinates < other.coordinates;
-   }
-};
-
-struct ExactEdge
-{
-   ExactVertex first;
-   ExactVertex second;
-
-   bool
-   operator==( const ExactEdge& ) const = default;
-
-   bool
-   operator<( const ExactEdge& other ) const
-   {
-      if( first < other.first )
-         return true;
-      if( other.first < first )
-         return false;
-      return second < other.second;
-   }
-};
-
-ExactEdge
-makeExactEdge( ExactVertex first, ExactVertex second )
-{
-   if( second < first )
-      std::swap( first, second );
-   return { first, second };
-}
 
 float
 readLittleEndianFloat( const std::array< char, 50 >& record, const std::size_t offset )
@@ -112,24 +64,6 @@ validateTriangle( const std::array< ExactVertex, 3 >& vertices, const Index tria
    if( crossX == 0.0 && crossY == 0.0 && crossZ == 0.0 )
       throw std::invalid_argument( "Binary STL contains a collinear or zero-area triangle at index "
                                    + std::to_string( triangleIndex ) );
-}
-
-void
-validateExactEdgeIncidence( std::vector< ExactEdge >& edges )
-{
-   std::sort( edges.begin(), edges.end() );
-   std::size_t begin = 0;
-   while( begin < edges.size() ) {
-      std::size_t end = begin + 1;
-      while( end < edges.size() && edges[ end ] == edges[ begin ] )
-         ++end;
-      const std::size_t incidence = end - begin;
-      if( incidence != 2 )
-         throw std::runtime_error( "Binary STL edge-closed triangle-soup check failed: exact undirected edge incidence "
-                                   "must be two (full manifold orientation is not validated); found "
-                                   + std::to_string( incidence ) + " for an edge" );
-      begin = end;
-   }
 }
 
 }  // namespace detail
@@ -204,14 +138,14 @@ readBinaryStl( const std::string& path )
       }
 
       detail::validateTriangle( vertices, static_cast< Index >( triangleIndex ) );
-      edges.push_back( detail::makeExactEdge( vertices[ 0 ], vertices[ 1 ] ) );
-      edges.push_back( detail::makeExactEdge( vertices[ 1 ], vertices[ 2 ] ) );
-      edges.push_back( detail::makeExactEdge( vertices[ 2 ], vertices[ 0 ] ) );
+      edges.push_back( detail::makeExactEdge( vertices[ 0 ], vertices[ 1 ], static_cast< Index >( triangleIndex ) ) );
+      edges.push_back( detail::makeExactEdge( vertices[ 1 ], vertices[ 2 ], static_cast< Index >( triangleIndex ) ) );
+      edges.push_back( detail::makeExactEdge( vertices[ 2 ], vertices[ 0 ], static_cast< Index >( triangleIndex ) ) );
    }
 
    detail::validateExactEdgeIncidence( edges );
    TriangleMesh mesh;
-   mesh.triangles = hostTriangles;
+   mesh.triangles = detail::selectOuterTriangles( hostTriangles, edges );
    return mesh;
 }
 

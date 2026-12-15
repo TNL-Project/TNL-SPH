@@ -22,6 +22,10 @@ class ReviewCliTest(GeneratorIntegrationTest):
             self.root / "tiny-remote.stl",
             [((10.0, 10.0, 10.0), (12.0, 12.0, 12.0))],
         )
+        self.local_stl = write_binary_boxes(
+            self.root / "local-inside.stl",
+            [((-1.0, -1.0, -1.0), (1.0, 1.0, 1.0))],
+        )
 
     def arguments(self, output: Path, bounds: Bounds = REMOTE_BOUNDS) -> list[str]:
         return self.generation_arguments(self.remote_stl, output, bounds=bounds)
@@ -106,7 +110,7 @@ class ReviewCliTest(GeneratorIntegrationTest):
             "--max", "+1e0", "1", "1.0",
             "--output", str(output),
             "--spacing", "+1e0",
-            "--input", str(self.remote_stl),
+            "--input", str(self.local_stl),
             "--min", "-1e0", "-1", "-1.0",
             "--spacing", "0.25",
         ]
@@ -141,10 +145,15 @@ class ReviewCliTest(GeneratorIntegrationTest):
         origin = 2.4838126751629495e36
         bounds = ((0.0, 0.0, 0.0), (3.427661491724871e38, spacing, spacing))
         output = self.root / "fused-center-69.vtk"
+        mesh = write_binary_boxes(
+            self.root / "fused-enclosing.stl",
+            [((0.0, 0.0, 0.0), (FLOAT32_MAX, spacing, spacing))],
+        )
         arguments = self.arguments(output, bounds)
+        arguments[arguments.index("--input") + 1] = str(mesh)
         arguments[arguments.index("--spacing") + 1] = str(spacing)
 
-        # Given the exact no-hit closed STL and valid host-preflight lattice.
+        # Given the exact enclosing closed STL and valid host-preflight lattice.
         result = self.invoke(arguments)
         diagnostic = result.stdout + result.stderr
         # When the real CLI runs, neither contraction nor a sentinel may corrupt output.

@@ -4,3 +4,4 @@ endif()
 
 # Unified test suite (migrated under src/Tests in todo 2)
 add_subdirectory( Tests )
+add_subdirectory( StlParticleGenerator )
