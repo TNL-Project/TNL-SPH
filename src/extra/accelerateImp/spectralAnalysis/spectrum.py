@@ -330,7 +330,9 @@ def compute_spectrum(rx, ry, r, Vj, H, h, xi_vals, c0, delta,
         k = xi / h
         phase = np.exp(1j*k*rx)
         G_hat[idx]  = np.sum(Vj*dWx*phase)
-        D_hat[idx]  = np.sum(Vj*(Wr/r**2)*(1 - phase))
+        #D_hat[idx]  = np.sum(Vj*(Wr/r**2)*(1 - phase))
+        diff_w = -2*dWr*r/(r**2)
+        D_hat[idx] = np.sum(Vj*diff_w*(1 - phase))
         PI_hat[idx] = np.sum(Vj*visc_w*(1 - phase))
     PI_hat *= visc_prefactor
 
@@ -449,7 +451,9 @@ def compute_spectrum_general(rx, ry, r, Vj, H, h, xi_vals, theta, c0, delta,
         phase = np.exp(1j*(kx*rx + ky*ry))
         Gx_hat[idx]   = np.sum(Vj*fx*phase)
         Gy_hat[idx]   = np.sum(Vj*fy*phase)
-        D_hat[idx]    = np.sum(Vj*(Wr/r**2)*(1 - phase))
+        #D_hat[idx]    = np.sum(Vj*(Wr/r**2)*(1 - phase))
+        diff_w = -2*dWr*r/(r**2)
+        D_hat[idx] = np.sum(Vj*diff_w*(1 - phase))
         PIxx_hat[idx] = np.sum(Vj*wxx*(1 - phase))
         PIxy_hat[idx] = np.sum(Vj*wxy*(1 - phase))
         PIyy_hat[idx] = np.sum(Vj*wyy*(1 - phase))
@@ -544,7 +548,8 @@ def get_spectrum_direct(x, y, L, Vj, H, h, c0, delta, rho0=1000.0, n_images=2,
         rx = -dx; ry = -dy
         wx = dWr * rx / r
         wy = dWr * ry / r
-        wD = Wr / r**2
+        #wD = Wr / r**2
+        wD = -2*dWr*r/(r**2)
 
         np.add.at(Gx[i], jidx, Vjr*wx)
         np.add.at(Gy[i], jidx, Vjr*wy)
@@ -629,8 +634,8 @@ class PlotConfig:
     color_shear: str = 'mediumslateblue'
     color_cartesian_direct: str = 'darkorange'
     color_hex_direct: str = 'teal'
-    xlabel: str = 'Re(mu)  [1/s]'
-    ylabel: str = 'Im(mu)  [1/s]'
+    xlabel: str = r'Re($\mu$)'
+    ylabel: str = r'Im($\mu$)'
     zero_line_color: str = 'gray'
     zero_line_lw: float = 0.6
     legend_fontsize: int = 8
@@ -834,9 +839,9 @@ if __name__ == "__main__":
     mu_rand_mean = mu_rand_all.mean(axis=0)   # not plotted; kept for reference only
 
     print(f"\nWorst-case damping  max|Re(mu)|:  cartesian={-mu_c.real.min():.1f}  "
-          f"hexagonal={-mu_h.real.min():.1f}  random={-mu_rand_all.real.min():.1f}  [1/s]")
+          f"hexagonal={-mu_h.real.min():.1f}  random={-mu_rand_all.real.min():.1f}")
     print(f"Worst-case oscillation max|Im(mu)|: cartesian={np.abs(mu_c.imag).max():.1f}  "
-          f"hexagonal={np.abs(mu_h.imag).max():.1f}  random={np.abs(mu_rand_all.imag).max():.1f}  [1/s]")
+          f"hexagonal={np.abs(mu_h.imag).max():.1f}  random={np.abs(mu_rand_all.imag).max():.1f}")
 
     ax.legend(fontsize=cfg.legend_fontsize, loc='upper left')
     plt.tight_layout()

@@ -21,6 +21,15 @@ from spectrum import (
     plot_mu_panel_random,
 )
 
+# setup plot parameters
+plt.rcParams.update({
+  "text.usetex": True,
+  "text.latex.preamble" : r"\usepackage{amsfonts}",
+  "font.family": "Times",
+  "font.serif" : "Times New Roman",
+  "font.size"  : 16
+})
+
 # --- shared state ----------------------------------------------------------
 cfg = PlotConfig()
 # Smaller patch / fewer realisations than the static script so each slider
