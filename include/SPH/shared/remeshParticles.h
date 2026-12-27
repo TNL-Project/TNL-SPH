@@ -69,7 +69,8 @@ createParticlesOnGrid( FluidPointer& inputSet, FluidPointer& outputSet, ModelPar
    IndexVectorType gridCounts = 0;
    GlobalIndexType totalParticles = 1;
    for( int d = 0; d < IndexVectorType::getSize(); d++ ) {
-      gridCounts[ d ] = static_cast< GlobalIndexType >( std::floor( ( upperCorner[ d ] - lowerCorner[ d ] ) / dp ) ) + 1;
+      lowerCorner[ d ] = std::floor( lowerCorner[ d ] / dp ) * dp;
+      gridCounts[ d ] = static_cast< GlobalIndexType >( std::ceil( ( upperCorner[ d ] - lowerCorner[ d ] ) / dp ) ) + 1;
       totalParticles *= gridCounts[ d ];
    }
 
@@ -128,12 +129,11 @@ interpolateParticlesToGrid( FluidPointer& inputSet, FluidPointer& outputSet, Mod
 
    inputSet->searchForNeighbors();
 
-   const RealType searchRadius = inputSet->getParticles()->getSearchRadius();
    typename ParticlesType::NeighborsLoopParams searchInputSet( inputSet->getParticles() );
    const GlobalIndexType n_output = outputSet->getNumberOfParticles();
 
    const RealType dp = modelParams.dp;
-   const RealType m = modelParams.mass;
+   const RealType wMin = 0.5f; //TODO: Add to parameters
 
    auto view_r_in = inputSet->getParticles()->getPoints().getView();
    auto view_rho_in = inputSet->getVariables()->rho.getView();
@@ -149,54 +149,44 @@ interpolateParticlesToGrid( FluidPointer& inputSet, FluidPointer& outputSet, Mod
          LocalIndexType i,
          LocalIndexType j,
          VectorType& r_i,
+         RealType* w_acc,
          RealType* rho_acc,
-         VectorType* rho_v_acc,
-         RealType* gamma_acc ) mutable
+         VectorType* v_acc ) mutable
    {
       const VectorType r_j = view_r_in[ j ];
-      const VectorType r_ij = r_i - r_j;
-      const RealType drs = l2Norm( r_ij );
-      if( drs <= searchRadius ) {
-         RealType W = 1.f;
-         for( int d = 0; d < VectorType::getSize(); d++ ) {
-            const RealType diff = r_i[ d ] - r_j[ d ];
-            const RealType s = ( diff < 0.f ) ? -diff : diff;
-            W *= Lambda21( s / dp );
-         }
-         if( W > 0.f ) {
-            const RealType rho_j = view_rho_in[ j ];
-            const VectorType v_j = view_v_in[ j ];
-            *rho_acc += W * rho_j * m;
-            *rho_v_acc += W * rho_j * v_j * m;
-            *gamma_acc += W * rho_j * m;
-         }
+      RealType W = 1;
+      for( int d = 0; d < VectorType::getSize(); d++ ) {
+         const RealType s = ( r_i[ d ] - r_j[ d ] ) / dp;
+         if( s <= -2 || s >= 2 )
+            return;
+         W *= Lambda21( s );
       }
+
+      *w_acc   += W;
+      *rho_acc += W * view_rho_in[ j ];
+      *v_acc   += W * view_v_in[ j ];
    };
 
    auto interpolate = [ = ] __cuda_callable__( LocalIndexType i ) mutable
    {
       const VectorType r_i = view_r_out[ i ];
-
-      RealType rho_acc = 0.f;
-      VectorType rho_v_acc = 0.f;
-      RealType gamma_acc = 0.f;
+      RealType w_acc = 0;
+      RealType rho_acc = 0;
+      VectorType v_acc = 0;
 
       ParticlesType::NeighborsLoopAnotherSet::exec(
-            i, r_i, searchInputSet, pairInterpolation, &rho_acc, &rho_v_acc, &gamma_acc );
+            i, r_i, searchInputSet, pairInterpolation, &w_acc, &rho_acc, &v_acc );
 
-      if( gamma_acc > 0.01f ) {
-         view_rho_out[ i ] = rho_acc / gamma_acc;
-         view_v_out[ i ] = rho_v_acc / rho_acc;
+      if( w_acc > wMin ) {
+         view_rho_out[ i ] = rho_acc / w_acc;
+         view_v_out[ i ] = v_acc / w_acc;
          view_rho_old_out[ i ] = view_rho_out[ i ];
          view_v_old_out[ i ] = view_v_out[ i ];
          return 0;
       }
-      else {
-         view_r_out[ i ] = FLT_MAX;
-         return 1;
-      }
+      view_r_out[ i ] = FLT_MAX;
+      return 1;
    };
-
    const GlobalIndexType n_discarded = Algorithms::reduce< DeviceType >(
          0, n_output, interpolate, TNL::Plus() );
 
@@ -208,7 +198,7 @@ interpolateParticlesToGrid( FluidPointer& inputSet, FluidPointer& outputSet, Mod
 template< typename ParticlesType, typename SPHConfig, typename FluidPointer, typename ModelParams >
 void
 remeshParticles( FluidPointer& inputSet, FluidPointer& outputSet, ModelParams& modelParams )
-{
+   {
    createParticlesOnGrid< SPHConfig >( inputSet, outputSet, modelParams );
 
    interpolateParticlesToGrid< ParticlesType >( inputSet, outputSet, modelParams );
@@ -221,3 +211,4 @@ remeshParticles( FluidPointer& inputSet, FluidPointer& outputSet, ModelParams& m
 }  //namespace remeshing
 }  //namespace SPH
 }  //namespace TNL
+
