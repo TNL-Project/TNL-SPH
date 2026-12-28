@@ -1,0 +1,4 @@
+{
+    // Density filtering interval
+    "filteringStepsInterval": placeholderFilteringInterval
+}
