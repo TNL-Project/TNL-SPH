@@ -23,12 +23,12 @@ checkBufferToFluid( int& failures )
                                        buffer->getVariables()->v.getArray().getElement( 2 ) };
    const float sourceDensities[] = { buffer->getVariables()->rho.getArray().getElement( 1 ),
                                       buffer->getVariables()->rho.getArray().getElement( 2 ) };
-   const int sourceIds[] = { buffer->getVariables()->referentialIdx.getElement( 1 ),
-                             buffer->getVariables()->referentialIdx.getElement( 2 ) };
+   const int sourceIds[] = { buffer->getVariables()->referentialIdx.getArray().getElement( 1 ),
+                             buffer->getVariables()->referentialIdx.getArray().getElement( 2 ) };
    const int sourceMarkers[] = { buffer->getVariables()->marker.getArray().getElement( 1 ),
                                  buffer->getVariables()->marker.getArray().getElement( 2 ) };
    SnapshotMap expected = snapshotOf( fluid );
-   const int removedId = fluid->getVariables()->referentialIdx.getElement( 0 );
+   const int removedId = fluid->getVariables()->referentialIdx.getArray().getElement( 0 );
    expected.erase( removedId );
    fluid->getPoints().setElement( 0, Point{ FLT_MAX, FLT_MAX } );
    fluid->getParticles()->setNumberOfParticlesToRemove( 1 );
@@ -59,7 +59,7 @@ checkBufferToFluid( int& failures )
               label + ": appended neutral acceleration" );
       expect( failures, fluid->getVariables()->gamma.getArray().getElement( target ) == 0.f,
               label + ": appended neutral gamma" );
-      expect( failures, fluid->getVariables()->referentialIdx.getElement( target ) == sourceIds[ i ],
+      expect( failures, fluid->getVariables()->referentialIdx.getArray().getElement( target ) == sourceIds[ i ],
               label + ": appended stable referential ID" );
       expect( failures, fluid->getVariables()->marker.getArray().getElement( target ) == sourceMarkers[ i ],
               label + ": appended marker" );
@@ -78,7 +78,7 @@ checkFluidToBuffer( int& failures )
    FluidPointer fluid = makeSet< FluidPointer >( 2, 3 );
    Pointer buffer = makeBuffer< Pointer >( 3, 4 );
    SnapshotMap expected = snapshotOf( buffer );
-   const int removedId = buffer->getVariables()->referentialIdx.getElement( 0 );
+   const int removedId = buffer->getVariables()->referentialIdx.getArray().getElement( 0 );
    expected.erase( removedId );
    buffer->getPoints().setElement( 0, Point{ FLT_MAX, FLT_MAX } );
    buffer->getParticles()->setNumberOfParticlesToRemove( 1 );
@@ -87,16 +87,16 @@ checkFluidToBuffer( int& failures )
    buffer->particlesToBuffer.setElement( 0, 0 );
    buffer->particlesToBuffer.setElement( 1, 1 );
    buffer->massNodes.mass.setElement( 0, 88.f );
-   fluid->getVariables()->referentialIdx.setElement( 0, 3000 );
-   fluid->getVariables()->referentialIdx.setElement( 1, 3037 );
+   fluid->getVariables()->referentialIdx.getArray().setElement( 0, 3000 );
+   fluid->getVariables()->referentialIdx.getArray().setElement( 1, 3037 );
 
    const Point sourcePoints[] = { fluid->getPoints().getElement( 0 ), fluid->getPoints().getElement( 1 ) };
    const Point sourceVelocities[] = { fluid->getVariables()->v.getArray().getElement( 0 ),
                                        fluid->getVariables()->v.getArray().getElement( 1 ) };
    const float sourceDensities[] = { fluid->getVariables()->rho.getArray().getElement( 0 ),
                                       fluid->getVariables()->rho.getArray().getElement( 1 ) };
-   const int sourceIds[] = { fluid->getVariables()->referentialIdx.getElement( 0 ),
-                             fluid->getVariables()->referentialIdx.getElement( 1 ) };
+   const int sourceIds[] = { fluid->getVariables()->referentialIdx.getArray().getElement( 0 ),
+                             fluid->getVariables()->referentialIdx.getArray().getElement( 1 ) };
    const int sourceMarkers[] = { fluid->getVariables()->marker.getArray().getElement( 0 ),
                                  fluid->getVariables()->marker.getArray().getElement( 1 ) };
    ModelParams params;
@@ -126,7 +126,7 @@ checkFluidToBuffer( int& failures )
               label + ": captured neutral acceleration" );
       expect( failures, buffer->getVariables()->gamma.getArray().getElement( target ) == 0.f,
               label + ": captured neutral gamma" );
-      expect( failures, buffer->getVariables()->referentialIdx.getElement( target ) == sourceIds[ i ],
+      expect( failures, buffer->getVariables()->referentialIdx.getArray().getElement( target ) == sourceIds[ i ],
               label + ": captured stable referential ID" );
       expect( failures, buffer->getVariables()->marker.getArray().getElement( target ) == sourceMarkers[ i ],
               label + ": captured marker" );
@@ -151,7 +151,7 @@ checkCreateBufferParticles( int& failures )
    const std::string label = lts ? "LTS create" : "uniform create";
    Pointer buffer = makeBuffer< Pointer >( 3, 4 );
    SnapshotMap expected = snapshotOf( buffer );
-   const int removedId = buffer->getVariables()->referentialIdx.getElement( 0 );
+   const int removedId = buffer->getVariables()->referentialIdx.getArray().getElement( 0 );
    expected.erase( removedId );
    buffer->getPoints().setElement( 0, Point{ FLT_MAX, FLT_MAX } );
    buffer->getParticles()->setNumberOfParticlesToRemove( 1 );

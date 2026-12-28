@@ -13,6 +13,15 @@
 namespace TNL::SPH {
 namespace features {
 
+template< typename VectorType >
+struct RigidMotionState
+{
+   VectorType absoluteRotation;
+   VectorType angularVelocity;
+   VectorType translation;
+   VectorType translationalVelocity;
+};
+
 template< typename Boundary >
 class Motion
 {
@@ -23,29 +32,54 @@ public:
    using TraitsType = TNL::SPH::SPHFluidTraits< typename SPHDefs::SPHConfig >;
    using RealType = typename TraitsType::RealType;
    using VectorType = typename TraitsType::VectorType;
+   using VectorArrayType = typename TraitsType::VectorArrayType;
    using MatrixType = typename TraitsType::MatrixType;
 
    Motion() = default;
    Motion( BoundaryPointer& boundary )
    {
-      boundaryRefConfiguration = boundary;
+      init( boundary );
    }
 
    void
    init( BoundaryPointer& boundary )
    {
-      boundaryRefConfiguration = boundary;
+      referencePoints.setSize( boundary->getPoints().getSize() );
+      referenceNormals.setSize( boundary->getPoints().getSize() );
+      referencePointsSwap.setSize( boundary->getPoints().getSize() );
+      referenceNormalsSwap.setSize( boundary->getPoints().getSize() );
+
+      const auto r_view = boundary->getPoints().getConstView();
+      const auto n_view = boundary->getVariables()->n.getConstView();
+      auto referencePoints_view = referencePoints.getView();
+      auto referenceNormals_view = referenceNormals.getView();
+
+      auto storeReference = [ = ] __cuda_callable__( int i ) mutable
+      {
+         referencePoints_view[ i ] = r_view[ i ];
+         referenceNormals_view[ i ] = n_view[ i ];
+      };
+      boundary->getParticles()->forAll( storeReference );
+   }
+
+   // Call exactly once after each live-particle permutation, before the next move.
+   void
+   synchronizeReferenceOrder( BoundaryPointer& boundary )
+   {
+      boundary->getParticles()->reorderArray( referencePoints, referencePointsSwap );
+      boundary->getParticles()->reorderArray( referenceNormals, referenceNormalsSwap );
    }
 
    void
-   transform( BoundaryPointer& boundary, const VectorType rotVect, const VectorType translVect )
+   transform( BoundaryPointer& boundary, const RigidMotionState< VectorType >& state )
    {
-      const RealType sx = sin( rotVect.x() );
-      const RealType cx = cos( rotVect.x() );
-      const RealType sy = sin( rotVect.y() );
-      const RealType cy = cos( rotVect.y() );
-      const RealType sz = sin( rotVect.z() );
-      const RealType cz = cos( rotVect.z() );
+      // Absolute angles define orientation independently of angular and translational velocities.
+      const RealType sx = sin( state.absoluteRotation.x() );
+      const RealType cx = cos( state.absoluteRotation.x() );
+      const RealType sy = sin( state.absoluteRotation.y() );
+      const RealType cy = cos( state.absoluteRotation.y() );
+      const RealType sz = sin( state.absoluteRotation.z() );
+      const RealType cz = cos( state.absoluteRotation.z() );
       const MatrixType rotMatrix = { ( cz * cy ),
                                      cz * sy * sx - sz * cx,
                                      cz * sy * cx + sz * sx,
@@ -60,42 +94,34 @@ public:
       auto v_view = boundary->getVariables()->v.getView();
       auto n_view = boundary->getVariables()->n.getView();
       const auto marker_view = boundary->getVariables()->marker.getConstView();
+      const auto referencePoints_view = referencePoints.getConstView();
+      const auto referenceNormals_view = referenceNormals.getConstView();
 
       auto rotate = [ = ] __cuda_callable__( int i ) mutable
       {
          if( marker_view[ i ] == movingBoundary ) {
-            const VectorType r = r_view[ i ];
-            const VectorType n = n_view[ i ];
-
-            const VectorType r_new = rotMatrix * r + translVect;
+            const VectorType r_rotated = rotMatrix * referencePoints_view[ i ];
+            const VectorType r_new = r_rotated + state.translation;
             r_view[ i ] = r_new;
-            const VectorType n_new = rotMatrix * n;
+            const VectorType n_new = rotMatrix * referenceNormals_view[ i ];
             n_view[ i ] = n_new;
-            v_view[ i ] = VectorProduct( rotVect, r );
+            v_view[ i ] = state.translationalVelocity + VectorProduct( state.angularVelocity, r_rotated );
          }
       };
       boundary->getParticles()->forAll( rotate );
    }
 
    void
-   move( BoundaryPointer& boundary, const VectorType rotVect, const VectorType translVect )
+   move( BoundaryPointer& boundary, const RigidMotionState< VectorType >& state )
    {
-      // synchronize positions, normals and element sizes (the rest can be ignored)
-      boundary->getParticles()->reorderArray(
-         boundaryRefConfiguration->getParticles()->getPoints(), boundaryRefConfiguration->getParticles()->getPointsSwap() );
-      boundaryRefConfiguration->getVariables()->sortVariables( boundary->getParticles() );
-
-      // copy geometridal data from the referential boundary and transfer them to actual boundary
-      boundary->getPoints() = boundaryRefConfiguration->getPoints();
-      boundary->getVariables()->n = boundaryRefConfiguration->getVariables()->n;
-      boundary->getVariables()->elementSize = boundaryRefConfiguration->getVariables()->elementSize;
-
-      // update the live object
-      transform( boundary, rotVect, translVect );
+      transform( boundary, state );
    }
 
 protected:
-   BoundaryPointer boundaryRefConfiguration;
+   VectorArrayType referencePoints;
+   VectorArrayType referenceNormals;
+   VectorArrayType referencePointsSwap;
+   VectorArrayType referenceNormalsSwap;
 };
 
 }  //namespace features

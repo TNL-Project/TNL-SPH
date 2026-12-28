@@ -164,8 +164,7 @@ def write_simulation_params( setup ):
     config_file = config_file.replace( 'placeholderInletPosition2_x', str( setup[ "periodicityLeft_position_x" ]  + setup[ "dp" ] / 2 ) )
     config_file = config_file.replace( 'placeholderInletPosition2_y', str( setup[ "periodicityLeft_position_y" ] + setup[ "periodicityLeft_height" ] - setup[ "dp" ] / 2 ) )
     config_file = config_file.replace( 'placeholderInletDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderInletWidth_x', str( round( setup[ "periodicityLeft_width" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderInletWidth_y', str( 0. ) )
+    config_file = config_file.replace( 'placeholderInletWidth', str( round( setup[ "periodicityLeft_width" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderInletShiftVector_x', str( round( setup[ "periodicityLeft_shift_vector_x" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderInletShiftVector_y', str( 0. ) )
 
@@ -178,8 +177,7 @@ def write_simulation_params( setup ):
     config_file = config_file.replace( 'placeholderOutletPosition2_x', str( setup[ "periodicityRight_position_x" ] - setup[ "dp" ] / 2 ) )
     config_file = config_file.replace( 'placeholderOutletPosition2_y', str( setup[ "periodicityRight_position_y" ] + setup[ "periodicityRight_height" ] - setup[ "dp" ] / 2  ) )
     config_file = config_file.replace( 'placeholderOutletDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderOutletWidth_x', str( round( setup[ "periodicityRight_width" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderOutletWidth_y', str( 0. ) )
+    config_file = config_file.replace( 'placeholderOutletWidth', str( round( setup[ "periodicityRight_width" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderOutletShiftVector_x', str( round( setup[ "periodicityRight_shift_vector_x" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderOutletShiftVector_y', str( 0. ) )
 
@@ -204,8 +202,7 @@ def write_simulation_params( setup ):
     config_file = config_file.replace( 'placeholderInletPosition2_x', str( setup[ "periodicityLeft_position_x" ]  + setup[ "dp" ] / 2 ) )
     config_file = config_file.replace( 'placeholderInletPosition2_y', str( setup[ "periodicityLeft_position_y" ] + setup[ "periodicityLeft_height" ] - setup[ "dp" ] / 2 ) )
     config_file = config_file.replace( 'placeholderInletDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderInletWidth_x', str( round( setup[ "periodicityLeft_width" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderInletWidth_y', str( 0. ) )
+    config_file = config_file.replace( 'placeholderInletWidth', str( round( setup[ "periodicityLeft_width" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderInletShiftVector_x', str( round( setup[ "periodicityLeft_shift_vector_x" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderInletShiftVector_y', str( 0. ) )
 
@@ -218,8 +215,7 @@ def write_simulation_params( setup ):
     config_file = config_file.replace( 'placeholderOutletPosition2_x', str( setup[ "periodicityRight_position_x" ] - setup[ "dp" ] / 2 ) )
     config_file = config_file.replace( 'placeholderOutletPosition2_y', str( setup[ "periodicityRight_position_y" ] + setup[ "periodicityRight_height" ] - setup[ "dp" ] / 2  ) )
     config_file = config_file.replace( 'placeholderOutletDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderOutletWidth_x', str( round( setup[ "periodicityRight_width" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderOutletWidth_y', str( 0. ) )
+    config_file = config_file.replace( 'placeholderOutletWidth', str( round( setup[ "periodicityRight_width" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderOutletShiftVector_x', str( round( setup[ "periodicityRight_shift_vector_x" ], 7 ) ) )
     config_file = config_file.replace( 'placeholderOutletShiftVector_y', str( 0. ) )
 

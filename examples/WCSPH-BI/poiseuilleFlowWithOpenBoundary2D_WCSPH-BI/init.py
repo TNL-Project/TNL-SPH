@@ -172,10 +172,6 @@ if __name__ == "__main__":
         # inlet boundary condition
         "inlet_position_x" : 0.,
         "inlet_position_y" : 0. + args.dp,
-        "inlet_position1_x" : 0. + args.dp / 2,
-        "inlet_position1_y" : 0. + args.dp,
-        "inlet_position2_x" : 0. + args.dp / 2,
-        "inlet_position2_y" : args.channel_height - args.dp / 2,
         "inlet_orientation_x" : 1.,
         "inlet_orientation_y" : 0.,
         "inlet_layers" : 4, #TODO: Compute based on kernel width
@@ -188,10 +184,6 @@ if __name__ == "__main__":
         # outlet boundary condition
         "outlet_position_x" : args.channel_length,
         "outlet_position_y" : 0. + args.dp,
-        "outlet_position1_x" : args.channel_length - args.dp / 2,
-        "outlet_position1_y" : 0. + args.dp,
-        "outlet_position2_x" : args.channel_length - args.dp / 2,
-        "outlet_position2_y" : args.channel_height - args.dp / 2,
         "outlet_orientation_x" : -1.,
         "outlet_orientation_y" : 0.,
         "outlet_layers" : 4, #TODO: Compute based on kernel width
@@ -217,85 +209,28 @@ if __name__ == "__main__":
     generate_channel_boundary_particles( openchannel_setup )
     generate_channel_open_boundary_particles( openchannel_setup, "inlet" )
     generate_channel_open_boundary_particles( openchannel_setup, "outlet" )
-    openchannel_setup[ "allocated_inlet_n" ] = openchannel_setup[ "inlet_n" ]
-    openchannel_setup[ "allocated_outlet_n" ] = 3 * openchannel_setup[ "outlet_n" ]
 
     # setup parameters
     compute_domain_size( openchannel_setup )
 
     print( "Complete example setup:" )
     pprint( openchannel_setup )
-    # write simulation params — main config with inline open-boundary placeholders
-    with open( 'template/config_template.jsonc', 'r' ) as f:
-      config_file = f.read()
-
-    # Apply ini_replacements (same table as cf.write_simulation_params uses)
-    config_file = config_file.replace( 'placeholderSearchRadius', str( round( openchannel_setup[ "search_radius" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainOrigin-x', str( round( openchannel_setup[ "domain_origin_x" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainOrigin-y', str( round( openchannel_setup[ "domain_origin_y" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainSize-x', str( round( openchannel_setup[ "domain_size_x" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainSize-y', str( round( openchannel_setup[ "domain_size_y" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderInitParticleDistance', str( openchannel_setup[ "dp" ] ) )
-    config_file = config_file.replace( 'placeholderSmoothingLength', str( openchannel_setup[ "smoothing_length" ] ) )
-    config_file = config_file.replace( 'placeholderMass', str( openchannel_setup[ "particle_mass" ] ) )
-    config_file = config_file.replace( 'placeholderSpeedOfSound', str( openchannel_setup[ "speed_of_sound" ] ) )
-    config_file = config_file.replace( 'placeholderDensity', str( openchannel_setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderTimeStep', str( openchannel_setup[ "time_step" ] ) )
-    config_file = config_file.replace( 'placeholderFluidParticles', str( openchannel_setup[ "fluid_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedFluidParticles', str( openchannel_setup[ "fluid_n" ] ) )
-    config_file = config_file.replace( 'placeholderBoundaryParticles', str( openchannel_setup[ "boundary_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedBoundaryParticles', str( openchannel_setup[ "boundary_n" ] ) )
-
-    # Apply open_boundary_replacements to the inline section in the main config
-    config_file = config_file.replace( 'placeholderInletParticles', str( openchannel_setup[ "inlet_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedInletParticles', str( openchannel_setup[ "allocated_inlet_n" ] ) )
-    config_file = config_file.replace( 'placeholderOutletParticles', str( openchannel_setup[ "outlet_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedOutletParticles', str( openchannel_setup[ "allocated_outlet_n" ] ) )
-    config_file = config_file.replace( 'placeholderInletVelocity_x', str( openchannel_setup[ "inlet_velocity_x" ] ) )
-    config_file = config_file.replace( 'placeholderInletVelocity_y', str( openchannel_setup[ "inlet_velocity_y" ] ) )
-    config_file = config_file.replace( 'placeholderInletPosition1_x', str( openchannel_setup[ "inlet_position1_x" ] ) )
-    config_file = config_file.replace( 'placeholderInletPosition1_y', str( openchannel_setup[ "inlet_position1_y" ] ) )
-    config_file = config_file.replace( 'placeholderInletPosition2_x', str( openchannel_setup[ "inlet_position2_x" ] ) )
-    config_file = config_file.replace( 'placeholderInletPosition2_y', str( openchannel_setup[ "inlet_position2_y" ] ) )
-    config_file = config_file.replace( 'placeholderInletDensity', str( openchannel_setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderInletWidth_x', str( round( openchannel_setup[ "inlet_width" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderOutletVelocity_x', str( openchannel_setup[ "outlet_velocity_x" ] ) )
-    config_file = config_file.replace( 'placeholderOutletVelocity_y', str( openchannel_setup[ "outlet_velocity_y" ] ) )
-    config_file = config_file.replace( 'placeholderOutletPosition1_x', str( openchannel_setup[ "outlet_position1_x" ] ) )
-    config_file = config_file.replace( 'placeholderOutletPosition1_y', str( openchannel_setup[ "outlet_position1_y" ] ) )
-    config_file = config_file.replace( 'placeholderOutletPosition2_x', str( openchannel_setup[ "outlet_position2_x" ] ) )
-    config_file = config_file.replace( 'placeholderOutletPosition2_y', str( openchannel_setup[ "outlet_position2_y" ] ) )
-    config_file = config_file.replace( 'placeholderOutletDensity', str( openchannel_setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderOutletWidth_x', str( round( openchannel_setup[ "outlet_width" ], 7 ) ) )
-
-    with open( 'sources/config.jsonc', 'w' ) as f:
-      f.write( config_file )
-
-    # write separate open-boundary config via the shared tool (for file-based option)
-    cf.write_open_boundary_params( openchannel_setup )
-
-    # write file-based config variant (uses open-boundary-config path instead of inline subsection)
-    with open( 'template/config_filebased_template.jsonc', 'r' ) as f:
-      config_filebased = f.read()
-
-    config_filebased = config_filebased.replace( 'placeholderSearchRadius', str( round( openchannel_setup[ "search_radius" ], 7 ) ) )
-    config_filebased = config_filebased.replace( 'placeholderDomainOrigin-x', str( round( openchannel_setup[ "domain_origin_x" ], 7 ) ) )
-    config_filebased = config_filebased.replace( 'placeholderDomainOrigin-y', str( round( openchannel_setup[ "domain_origin_y" ], 7 ) ) )
-    config_filebased = config_filebased.replace( 'placeholderDomainSize-x', str( round( openchannel_setup[ "domain_size_x" ], 7 ) ) )
-    config_filebased = config_filebased.replace( 'placeholderDomainSize-y', str( round( openchannel_setup[ "domain_size_y" ], 7 ) ) )
-    config_filebased = config_filebased.replace( 'placeholderInitParticleDistance', str( openchannel_setup[ "dp" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderSmoothingLength', str( openchannel_setup[ "smoothing_length" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderMass', str( openchannel_setup[ "particle_mass" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderSpeedOfSound', str( openchannel_setup[ "speed_of_sound" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderDensity', str( openchannel_setup[ "density" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderTimeStep', str( openchannel_setup[ "time_step" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderFluidParticles', str( openchannel_setup[ "fluid_n" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderAllocatedFluidParticles', str( openchannel_setup[ "fluid_n" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderBoundaryParticles', str( openchannel_setup[ "boundary_n" ] ) )
-    config_filebased = config_filebased.replace( 'placeholderAllocatedBoundaryParticles', str( openchannel_setup[ "boundary_n" ] ) )
-
-    with open( 'sources/config_filebased.jsonc', 'w' ) as f:
-      f.write( config_filebased )
+    # write simulation params
+    dp = openchannel_setup[ "dp" ]
+    config_setup = dict( openchannel_setup )
+    config_setup.update( {
+        "open_boundary_patches": [ "inlet", "outlet" ],
+        "allocated_inlet_n": openchannel_setup[ "inlet_n" ],
+        "allocated_outlet_n": 3 * openchannel_setup[ "outlet_n" ],
+        "inlet_position_x": openchannel_setup[ "inlet_position_x" ] + dp / 2,
+        "outlet_position_x": openchannel_setup[ "outlet_position_x" ] - dp / 2,
+        "inlet_size_y": openchannel_setup[ "inlet_height" ] - dp / 2,
+        "outlet_size_y": openchannel_setup[ "outlet_height" ] - dp / 2,
+    } )
+    cf.write_simulation_params( config_setup )
+    cf.write_open_boundary_params(
+        config_setup, particles_filename_pattern="sources/openchannel_{patch}.vtk"
+    )
 
     #write linked list background grid
     write_domain_background_grid( openchannel_setup )

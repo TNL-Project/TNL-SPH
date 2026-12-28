@@ -77,7 +77,7 @@ makeSet( const int activeCount, const int capacity )
       const float value = static_cast< float >( i + 1 );
       const Point point{ 0.5f + static_cast< float >( i % 2 ), 0.5f + static_cast< float >( ( i / 2 ) % 2 ) };
       particles->getPoints().setElement( i, point );
-      variables.referentialIdx.setElement( i, 1000 + 37 * i );
+      variables.referentialIdx.getArray().setElement( i, 1000 + 37 * i );
       variables.rho.getArray().setElement( i, 1000.f + value );
       variables.drho.getArray().setElement( i, 10.f + value );
       variables.p.getArray().setElement( i, 100.f + value );
@@ -125,7 +125,7 @@ snapshotOf( const SetPointer& set )
    const auto& variables = *set->getVariables();
    const auto& history = *set->getIntegratorVariables();
    for( int i = 0; i < set->getNumberOfParticles(); ++i ) {
-      const int id = variables.referentialIdx.getElement( i );
+      const int id = variables.referentialIdx.getArray().getElement( i );
       result[ id ] = { particles.getPoints().getElement( i ),
                        variables.v.getArray().getElement( i ),
                        variables.a.getArray().getElement( i ),
@@ -153,7 +153,7 @@ checkPreserved( int& failures,
    for( const auto& [ id, old ] : expected ) {
       int found = -1;
       for( int i = 0; i < set->getNumberOfParticles() && found < 0; ++i )
-         if( variables.referentialIdx.getElement( i ) == id )
+         if( variables.referentialIdx.getArray().getElement( i ) == id )
             found = i;
       expect( failures, found >= 0, label + ": stable ID " + std::to_string( id ) + " preserved" );
       if( found < 0 )
@@ -180,7 +180,7 @@ checkAbsent( int& failures, const SetPointer& set, const int removedId, const st
 {
    bool found = false;
    for( int i = 0; i < set->getNumberOfParticles(); ++i )
-      found |= set->getVariables()->referentialIdx.getElement( i ) == removedId;
+      found |= set->getVariables()->referentialIdx.getArray().getElement( i ) == removedId;
    expect( failures, ! found, label + ": marked removal compacted" );
 }
 

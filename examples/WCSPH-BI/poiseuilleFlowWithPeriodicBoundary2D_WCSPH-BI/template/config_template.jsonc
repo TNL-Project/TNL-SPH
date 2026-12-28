@@ -57,8 +57,7 @@
                 "position1-y": placeholderInletPosition1_y,
                 "position2-x": placeholderInletPosition2_x,
                 "position2-y": placeholderInletPosition2_y,
-                "bufferWidth-x": placeholderInletWidth_x,
-                "bufferWidth-y": 0.0,
+"bufferWidth": placeholderInletWidth,
                 "shiftVector-x": placeholderInletShiftVector_x,
                 "shiftVector-y": 0.0
             },
@@ -77,8 +76,7 @@
                 "position1-y": placeholderOutletPosition1_y,
                 "position2-x": placeholderOutletPosition2_x,
                 "position2-y": placeholderOutletPosition2_y,
-                "bufferWidth-x": placeholderOutletWidth_x,
-                "bufferWidth-y": 0.0,
+"bufferWidth": placeholderOutletWidth,
                 "shiftVector-x": placeholderOutletShiftVector_x,
                 "shiftVector-y": 0.0
             }

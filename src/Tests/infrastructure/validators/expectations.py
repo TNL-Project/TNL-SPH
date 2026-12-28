@@ -186,7 +186,7 @@ def parse_buffer_entries(obj: dict) -> list[dict]:
             "orientation": _vec3(obj, prefix + "Orientation", float),
             "position_1": _vec3(obj, prefix + "Position1", float),
             "position_2": _vec3(obj, prefix + "Position2", float),
-            "buffer_width": _vec3(obj, prefix + "BufferWidth", float),
+            "buffer_width": _f(obj.get(prefix + "BufferWidth")),
             "paired_periodic_buffer": _i(obj.get(prefix + "PairedPeriodicBuffer"), -1),
             "shift_vector": _vec3(obj, prefix + "ShiftVector", float),
         }

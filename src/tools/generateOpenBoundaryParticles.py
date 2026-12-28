@@ -194,53 +194,26 @@ def generate_open_boundary_particles(
    )
    saveParticlesVTK.save_polydata(polydata_out, output_filename)
 
-   # --- compute patch descriptor (preserves the legacy "disgusting" logic) --
-   x_min = min(r[:, 0])
-   y_min = min(r[:, 1])
-   z_min = min(r[:, 2])
-   x_max = max(r[:, 0])
-   y_max = max(r[:, 1])
-   z_max = max(r[:, 2])
+   # --- compute the interface descriptor ------------------------------------
+   p_min = np.min(r_loaded, axis=0)
+   p_max = np.max(r_loaded, axis=0)
+   position = p_min - np.dot(p_min - r_loaded[0], normal) * normal
+   size = p_max - p_min
 
-   # disgusting correction: along a positive-normal axis the buffer grows
-   # towards smaller coordinates, so min/max must be swapped before the
-   # offset is counted back.
-   if normal[0] > 0:
-      x_min, x_max = x_max, x_min
-   if normal[1] > 0:
-      y_min, y_max = y_max, y_min
-   if normal[2] > 0:
-      z_min, z_max = z_max, z_min
-
-   # offset correction: count back the half-dp shift applied above
-   x_min += 0.5 * dp * normal[0]
-   y_min += 0.5 * dp * normal[1]
-   z_min += 0.5 * dp * normal[2]
-
-   # disgusting size correction: the patch has zero extent along its normal
-   size_x = np.abs(x_max - x_min)
-   size_y = np.abs(y_max - y_min)
-   size_z = np.abs(z_max - z_min)
-   if np.abs(normal[0]) > 1e-6:
-      size_x = 0
-   if np.abs(normal[1]) > 1e-6:
-      size_y = 0
-   if np.abs(normal[2]) > 1e-6:
-      size_z = 0
-
+   buffer_width = dp * inlet_layers
    openbc_parameters = {
       f"{prefix}_n": np_patch,
-      f"{prefix}_position_x": x_min,
-      f"{prefix}_position_y": y_min,
-      f"{prefix}_position_z": z_min,
-      f"{prefix}_size_x": size_x,
-      f"{prefix}_size_y": size_y,
-      f"{prefix}_size_z": size_z,
+      f"{prefix}_position_x": position[0],
+      f"{prefix}_position_y": position[1],
+      f"{prefix}_position_z": position[2],
+      f"{prefix}_size_x": size[0],
+      f"{prefix}_size_y": size[1],
+      f"{prefix}_size_z": size[2],
       f"{prefix}_orientation_x": n[0, 0],
       f"{prefix}_orientation_y": n[0, 1],
       f"{prefix}_orientation_z": n[0, 2],
       f"{prefix}_layers": inlet_layers,
-      f"{prefix}_width": dp * inlet_layers,
+      f"{prefix}_width": buffer_width,
    }
    setup.update(openbc_parameters)
 

@@ -104,7 +104,7 @@ makeFluid( int activeCount = 5, int capacity = 6 )
    for( int i = 0; i < activeCount; ++i ) {
       const float x = static_cast< float >( i + 1 );
       particles->getPoints().setElement( i, points[ i ] );
-      variables.referentialIdx.setElement( i, 1000 + 37 * i );
+      variables.referentialIdx.getArray().setElement( i, 1000 + 37 * i );
       variables.rho.getArray().setElement( i, 1000.f + x );
       variables.drho.getArray().setElement( i, 10.f + x );
       variables.p.getArray().setElement( i, 100.f + x );
@@ -127,7 +127,7 @@ snapshot( const FluidPointer& fluid )
    const auto& variables = *fluid->getVariables();
    const auto& history = *fluid->getIntegratorVariables();
    for( int i = 0; i < fluid->getNumberOfParticles(); ++i ) {
-      const int id = variables.referentialIdx.getElement( i );
+      const int id = variables.referentialIdx.getArray().getElement( i );
       result[ id ] = { particles.getPoints().getElement( i ),
                        variables.v.getArray().getElement( i ),
                        variables.a.getArray().getElement( i ),
@@ -149,7 +149,7 @@ checkSnapshot( int& failures, const FluidPointer& fluid, const SnapshotMap& expe
    const auto& history = *fluid->getIntegratorVariables();
    expect( failures, expected.size() == static_cast< std::size_t >( fluid->getNumberOfParticles() ), "active count" );
    for( int i = 0; i < fluid->getNumberOfParticles(); ++i ) {
-      const int id = variables.referentialIdx.getElement( i );
+      const int id = variables.referentialIdx.getArray().getElement( i );
       const auto found = expected.find( id );
       expect( failures, found != expected.end(), "referential ID preserved at index " + std::to_string( i ) );
       if( found == expected.end() )
@@ -177,7 +177,7 @@ seedLeaf( Variables& variables )
    variables.setSize( 3 );
    variables.rho.getArray().setElement( 1, 1002.f );
    variables.marker.getArray().setElement( 1, 77 );
-   variables.referentialIdx.setElement( 1, 8080 );
+   variables.referentialIdx.getArray().setElement( 1, 8080 );
    variables.highestReferentialIdx = 9090;
 }
 
@@ -192,11 +192,10 @@ checkLeafGrowth( int& failures, Variables& variables )
          ( expect( failures, fields.getArray().getSize() == 8, "every leaf field has required capacity" ), ... );
       },
       variables.allFields() );
-   expect( failures, variables.referentialIdx.getSize() == 8, "referential capacity" );
-   expect( failures, variables.referentialIdx_swap.getSize() == 8, "referential swap capacity" );
+   expect( failures, variables.referentialIdx.getArray().getSize() == 8, "referential capacity" );
    expect( failures, variables.rho.getArray().getElement( 1 ) == 1002.f, "leaf density preserved" );
    expect( failures, variables.marker.getArray().getElement( 1 ) == 77, "leaf marker preserved" );
-   expect( failures, variables.referentialIdx.getElement( 1 ) == 8080, "leaf referential ID not reset" );
+   expect( failures, variables.referentialIdx.getArray().getElement( 1 ) == 8080, "leaf referential ID not reset" );
    expect( failures, variables.highestReferentialIdx == 9090, "leaf highest ID preserved" );
 }
 

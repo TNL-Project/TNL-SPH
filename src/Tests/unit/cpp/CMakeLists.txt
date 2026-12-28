@@ -36,3 +36,13 @@ add_executable( MultiresolutionMeasurementTest MultiresolutionMeasurementTest.cu
 target_link_libraries( MultiresolutionMeasurementTest PUBLIC TNL::TNL )
 add_test( NAME MultiresolutionMeasurementTest COMMAND MultiresolutionMeasurementTest )
 set_tests_properties( MultiresolutionMeasurementTest PROPERTIES LABELS "unit" )
+
+add_executable( OpenBoundaryConfigTest OpenBoundaryConfigTest.cu )
+target_link_libraries( OpenBoundaryConfigTest PUBLIC TNL::TNL )
+add_test( NAME OpenBoundaryConfigTest COMMAND OpenBoundaryConfigTest )
+set_tests_properties( OpenBoundaryConfigTest PROPERTIES LABELS "unit" )
+
+add_executable( OpenBoundaryExtrapolationReflectionTest OpenBoundaryExtrapolationReflectionTest.cu )
+target_link_libraries( OpenBoundaryExtrapolationReflectionTest PUBLIC TNL::TNL )
+add_test( NAME OpenBoundaryExtrapolationReflectionTest COMMAND OpenBoundaryExtrapolationReflectionTest )
+set_tests_properties( OpenBoundaryExtrapolationReflectionTest PROPERTIES LABELS "unit" )

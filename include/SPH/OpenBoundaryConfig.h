@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cmath>
+
 #include <nlohmann/json.hpp>
 
 #include <SPH/ParseConfigFile.h>
@@ -31,9 +34,7 @@ conigSetupOpenBoundaryPatch( TNL::Config::ConfigDescription& config, std::string
    config.addEntry< RealType >( prefix + "Position2-x", "Position of the open boundary buffer.", 0 );
    config.addEntry< RealType >( prefix + "Position2-y", "Position of the open boundary buffer.", 0 );
    config.addEntry< RealType >( prefix + "Position2-z", "Position of the open boundary buffer.", 0 );
-   config.addEntry< RealType >( prefix + "BufferWidth-x", "Width of the open boundary buffer.", 0 );
-   config.addEntry< RealType >( prefix + "BufferWidth-y", "Width of the open boundary buffer.", 0 );
-   config.addEntry< RealType >( prefix + "BufferWidth-z", "Width of the open boundary buffer.", 0 );
+   config.addEntry< RealType >( prefix + "BufferWidth", "Width of the open boundary buffer.", 0 );
    config.addEntry< RealType >( prefix + "BufferHeight-x", "Height of the open boundary buffer.", 0 );
    config.addEntry< RealType >( prefix + "BufferHeight-y", "Height of the open boundary buffer.", 0 );
    config.addEntry< RealType >( prefix + "BufferHeight-z", "Height of the open boundary buffer.", 0 );
@@ -77,7 +78,7 @@ public:
     * recovered from them afterwards).
     */
    VectorType position2 = 0.f;
-   VectorType bufferWidth = 0.f;
+   RealType bufferWidth = 0;
    VectorType bufferHeight = 0.f;  //TODO: Merge with bufferWidth
 
    /**
@@ -107,7 +108,7 @@ public:
       orientation = getXyzCamelCase< VectorType >( parametersOpenBoundary, prefix + "Orientation" );
       position = getXyzCamelCase< VectorType >( parametersOpenBoundary, prefix + "Position1" );
       position2 = getXyzCamelCase< VectorType >( parametersOpenBoundary, prefix + "Position2" );
-      bufferWidth = getXyzCamelCase< VectorType >( parametersOpenBoundary, prefix + "BufferWidth" );
+      bufferWidth = parametersOpenBoundary.getParameter< RealType >( prefix + "BufferWidth" );
       //bufferHeight =
       pairedPeriodicBuffer = parametersOpenBoundary.getParameter< int >( prefix + "PairedPeriodicBuffer" );
       shift = getXyzCamelCase< VectorType >( parametersOpenBoundary, prefix + "ShiftVector" );
@@ -136,7 +137,8 @@ public:
     * Emits the values exactly as loaded from the open-boundary JSONC
     * configuration, with the entry names snake-cased: \e identifier,
     * \e orientation_x/y/z, \e position_1_x/y/z, \e position_2_x/y/z,
-    * \e bufferWidth_x/y/z plus the periodic-patch entries
+    * \e bufferWidth, the effective \e zone_first_point_x/y/z and
+    * \e zone_second_point_x/y/z, plus the periodic-patch entries
     * \e paired_periodic_buffer and \e shiftVector_x/y/z (both present in the
     * config description for every patch; their defaults report as loaded).
     * Every vector entry carries the three axis components (z = 0 for 2D
@@ -154,7 +156,9 @@ public:
       vectorToInitReportEntries( report, "orientation", orientation );
       vectorToInitReportEntries( report, "position_1", position );
       vectorToInitReportEntries( report, "position_2", position2 );
-      vectorToInitReportEntries( report, "bufferWidth", bufferWidth );
+      report[ "bufferWidth" ] = bufferWidth;
+      vectorToInitReportEntries( report, "zone_first_point", zoneFirstPoint );
+      vectorToInitReportEntries( report, "zone_second_point", zoneSecondPoint );
       report[ "paired_periodic_buffer" ] = pairedPeriodicBuffer;
       vectorToInitReportEntries( report, "shiftVector", shift );
       return report;
@@ -182,6 +186,7 @@ protected:
    }
 
 private:
+
    void
    computeZonePoints(
       TNL::Config::ParameterContainer& parameters,
@@ -191,40 +196,32 @@ private:
       const RealType searchRadius = parameters.getParameter< RealType >( "searchRadius" );
       const VectorType firstPointOfBufferArea = getXyzCamelCase< VectorType >( parametersOpenBoundary, prefix + "Position1" );
       const VectorType secondPointOfBufferArea = getXyzCamelCase< VectorType >( parametersOpenBoundary, prefix + "Position2" );
-      const VectorType bufferAreaDiagonal = secondPointOfBufferArea - firstPointOfBufferArea;
-      const VectorType bufferUnitDiagonal = bufferAreaDiagonal / l2Norm( bufferAreaDiagonal );
-      //TODO: Ugly, ugly code:
-      if( orientation[ 0 ] != 0 ) {
-         if( orientation[ 0 ] >= 0. ) {
-            //zoneFirstPoint = firstPointOfBufferArea - searchRadius * bufferUnitDiagonal;
-            //zoneSecondPoint = secondPointOfBufferArea + searchRadius * bufferUnitDiagonal + bufferWidth * orientation;
-            zoneFirstPoint = firstPointOfBufferArea - searchRadius * bufferUnitDiagonal
-                           - bufferWidth * orientation;  //this could be more narrow
-            zoneSecondPoint = secondPointOfBufferArea + searchRadius * bufferUnitDiagonal + searchRadius * orientation;
-         }
-         if( orientation[ 0 ] <= 0. ) {
-            //zoneFirstPoint = firstPointOfBufferArea - searchRadius * bufferUnitDiagonal + bufferWidth * orientation;
-            //zoneSecondPoint = secondPointOfBufferArea + searchRadius * bufferUnitDiagonal;
-            zoneFirstPoint = firstPointOfBufferArea - searchRadius * bufferUnitDiagonal + searchRadius * orientation;
-            zoneSecondPoint = secondPointOfBufferArea + searchRadius * bufferUnitDiagonal
-                            - bufferWidth * orientation;  //this could be more narrow
-         }
-      }
-      if( orientation[ 0 ] == 0 ) {
-         if( orientation[ 1 ] >= 0. ) {
-            //zoneFirstPoint = firstPointOfBufferArea - searchRadius * bufferUnitDiagonal;
-            //zoneSecondPoint = secondPointOfBufferArea + searchRadius * bufferUnitDiagonal + bufferWidth * orientation;
-            zoneFirstPoint = firstPointOfBufferArea - searchRadius * bufferUnitDiagonal
-                           - bufferWidth[ 0 ] * orientation;  //this could be more narrow
-            zoneSecondPoint = secondPointOfBufferArea + searchRadius * bufferUnitDiagonal + searchRadius * orientation;
-         }
-         if( orientation[ 1 ] <= 0. ) {
-            zoneFirstPoint = firstPointOfBufferArea - searchRadius * bufferUnitDiagonal + searchRadius * orientation;
-            zoneSecondPoint = secondPointOfBufferArea + searchRadius * bufferUnitDiagonal
-                            - bufferWidth[ 0 ] * orientation;  //this could be more narrow
-         }
+      const VectorType normal = orientation / l2Norm( orientation );
+      for( int axis = 0; axis < VectorType::getSize(); ++axis ) {
+         const RealType first = firstPointOfBufferArea[ axis ];
+         const RealType second = secondPointOfBufferArea[ axis ];
+         const RealType bufferOffset = bufferWidth * normal[ axis ];
+         const RealType searchOffset = searchRadius * normal[ axis ];
+         const RealType tangentMargin =
+            searchRadius * std::sqrt( std::max< RealType >( 0, 1 - normal[ axis ] * normal[ axis ] ) );
+
+         zoneFirstPoint[ axis ] = std::min( { first,
+                                              second,
+                                              first - bufferOffset,
+                                              second - bufferOffset,
+                                              first + searchOffset,
+                                              second + searchOffset } )
+                                - tangentMargin;
+         zoneSecondPoint[ axis ] = std::max( { first,
+                                               second,
+                                               first - bufferOffset,
+                                               second - bufferOffset,
+                                               first + searchOffset,
+                                               second + searchOffset } )
+                                 + tangentMargin;
       }
    }
 };
 
 }  // namespace TNL::SPH
+

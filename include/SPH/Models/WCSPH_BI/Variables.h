@@ -25,11 +25,10 @@ namespace TNL::SPH {
  *  gamma  ScalarArrayType No     false  true   output only
  *  marker MarkerArrayType Yes    true   false  state, reordered, input only
  *
- * referentialIdx and its swap buffer are index bookkeeping, not physical
- * state: referentialIdx is identity-initialized in setSize and participates
- * only in sorting and output, so it stays outside allFields() and is handled
- * explicitly by the leaf classes (this also keeps initGhostRangeFrom() from
- * ever overwriting it).
+ * referentialIdx is index bookkeeping, not physical state: it is identity-
+ * initialized by setReferentialSize() and participates in generic resize,
+ * sorting and output through allFields(). GhostInitialization::Preserve keeps
+ * initGhostRangeFrom() from overwriting it, and MPI synchronization is disabled.
  */
 template< typename SPHState >
 class FluidVariablesBase
@@ -49,16 +48,15 @@ public:
    ParticleField< VectorArrayType, Swap::Yes, true, true > v{ "Velocity" };
    ParticleField< VectorArrayType, Swap::No, false, false > a{ "Accel" };
    ParticleField< ScalarArrayType, Swap::No, false, true > gamma{ "Gamma" };
-   ParticleField< MarkerArrayType, Swap::Yes, true, false > marker{ "Ptype" };
+   ParticleField< MarkerArrayType, Swap::Yes, true, true > marker{ "Ptype" };
 
    GlobalIndexType highestReferentialIdx = 0;
-   IndexArrayType referentialIdx;
-   IndexArrayType referentialIdx_swap;
+   ParticleField< IndexArrayType, Swap::Yes, false, true, false, false, GhostInitialization::Preserve > referentialIdx{ "ReferentialIndex" };
 
    auto
    allFields()
    {
-      return std::tie( rho, drho, p, v, a, gamma, marker );
+      return std::tie( rho, drho, p, v, a, gamma, marker, referentialIdx );
    }
 
    // public: nvcc rejects extended __cuda_callable__ lambdas in protected methods
@@ -66,34 +64,12 @@ public:
    setReferentialSize( const GlobalIndexType& size )
    {
       referentialIdx.setSize( size );
-      referentialIdx_swap.setSize( size );
-      referentialIdx.forAllElements(
+      referentialIdx.getArray().forAllElements(
          [] __cuda_callable__( GlobalIndexType i, GlobalIndexType & value )
          {
             value = i;
          } );
       highestReferentialIdx = size;
-   }
-
-   void
-   resizeReferential( const GlobalIndexType& size )
-   {
-      referentialIdx.resize( size );
-      referentialIdx_swap.resize( size );
-   }
-
-   template< typename ParticlesPointer >
-   void
-   sortReferential( ParticlesPointer& particles )
-   {
-      particles->reorderArray( referentialIdx, referentialIdx_swap );
-   }
-
-   template< typename WriterType >
-   void
-   writeReferential( WriterType& writer )
-   {
-      writer.template writePointData< IndexArrayType >( referentialIdx, "ReferentialIndex" );
    }
 };
 
@@ -101,8 +77,8 @@ public:
  * \brief Fluid variables - leaf class.
  *
  * Inherits the fields from \ref FluidVariablesBase and the lifecycle methods
- * from \ref VariablesBase (CRTP); referential indices are sized, sorted and
- * written explicitly.
+ * from \ref VariablesBase (CRTP); setSize() additionally identity-initializes
+ * the referential index field included in allFields().
  */
 template< typename SPHState >
 class FluidVariables : public FluidVariablesBase< SPHState >, public VariablesBase< FluidVariables< SPHState > >
@@ -115,29 +91,6 @@ public:
    {
       VariablesBase< FluidVariables >::setSize( size );
       this->setReferentialSize( size );
-   }
-
-   void
-   resize( const GlobalIndexType& size )
-   {
-      VariablesBase< FluidVariables >::resize( size );
-      this->resizeReferential( size );
-   }
-
-   template< typename ParticlesPointer >
-   void
-   sortVariables( ParticlesPointer& particles )
-   {
-      VariablesBase< FluidVariables >::sortVariables( particles );
-      this->sortReferential( particles );
-   }
-
-   template< typename WriterType >
-   void
-   writeVariables( WriterType& writer )
-   {
-      VariablesBase< FluidVariables >::writeVariables( writer );
-      this->writeReferential( writer );
    }
 };
 
@@ -178,29 +131,6 @@ public:
       VariablesBase< BoundaryVariables >::setSize( size );
       this->setReferentialSize( size );
    }
-
-   void
-   resize( const GlobalIndexType& size )
-   {
-      VariablesBase< BoundaryVariables >::resize( size );
-      this->resizeReferential( size );
-   }
-
-   template< typename ParticlesPointer >
-   void
-   sortVariables( ParticlesPointer& particles )
-   {
-      VariablesBase< BoundaryVariables >::sortVariables( particles );
-      this->sortReferential( particles );
-   }
-
-   template< typename WriterType >
-   void
-   writeVariables( WriterType& writer )
-   {
-      VariablesBase< BoundaryVariables >::writeVariables( writer );
-      this->writeReferential( writer );
-   }
 };
 
 /**
@@ -232,29 +162,7 @@ public:
       VariablesBase< OpenBoundaryVariables >::setSize( size );
       this->setReferentialSize( size );
    }
-
-   void
-   resize( const GlobalIndexType& size )
-   {
-      VariablesBase< OpenBoundaryVariables >::resize( size );
-      this->resizeReferential( size );
-   }
-
-   template< typename ParticlesPointer >
-   void
-   sortVariables( ParticlesPointer& particles )
-   {
-      VariablesBase< OpenBoundaryVariables >::sortVariables( particles );
-      this->sortReferential( particles );
-   }
-
-   template< typename WriterType >
-   void
-   writeVariables( WriterType& writer )
-   {
-      VariablesBase< OpenBoundaryVariables >::writeVariables( writer );
-      this->writeReferential( writer );
-   }
 };
 
 }  // namespace TNL::SPH
+

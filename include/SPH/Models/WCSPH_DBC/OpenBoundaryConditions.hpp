@@ -60,7 +60,7 @@ OpenBoundaryConditionsBuffers< SPHConfig, ModelConfig >::moveOutletBufferParticl
    auto view_inletMark = openBoundary->getVariables()->particleMark.getView();
 
    const VectorType inletOrientation = openBoundary->parameters.orientation;
-   const VectorType bufferWidth = openBoundary->parameters.bufferWidth;
+   const RealType bufferWidth = openBoundary->parameters.bufferWidth;
    const VectorType bufferPosition = openBoundary->parameters.position;
 
    view_inletMark = 0;
@@ -72,7 +72,7 @@ OpenBoundaryConditionsBuffers< SPHConfig, ModelConfig >::moveOutletBufferParticl
       const VectorType r = view_r_buffer[ i ];
       const VectorType r_relative = bufferPosition - r;
 
-      if( ( r_relative, inletOrientation ) > bufferWidth[ 0 ] )
+      if( ( r_relative, inletOrientation ) > bufferWidth )
          view_inletMark[ i ] = 1;
 
       return view_inletMark[ i ];
@@ -123,7 +123,7 @@ OpenBoundaryConditionsBuffers< SPHConfig, ModelConfig >::convertBufferToFluid(
    auto view_rho_buffer = openBoundary->getVariables()->rho.getView();
 
    const VectorType inletOrientation = openBoundary->parameters.orientation;
-   const VectorType bufferWidth = openBoundary->parameters.bufferWidth;
+   const RealType bufferWidth = openBoundary->parameters.bufferWidth;
    //const VectorType inletConstVelocity = openBoundaryParams.velocity;
    //const RealType inletConstDensity = openBoundaryParams.density;
 
@@ -144,8 +144,8 @@ OpenBoundaryConditionsBuffers< SPHConfig, ModelConfig >::convertBufferToFluid(
 
       //const VectorType r_relative = bufferPosition - view_r_buffer[ i ];
       //const VectorType newBufferParticle = view_r_buffer[ i ] - ( r_relative, inletOrientation ) * inletOrientation -
-      //bufferWidth[ 0 ] * inletOrientation;
-      const VectorType newBufferParticle = view_r_buffer[ i ] - bufferWidth[ 0 ] * inletOrientation;
+      //bufferWidth * inletOrientation;
+      const VectorType newBufferParticle = view_r_buffer[ i ] - bufferWidth * inletOrientation;
 
       view_r_buffer[ i ] = newBufferParticle;
       //view_v_buffer[ i ] = inletConstVelocity; //TODO: Keep the velocity same, keep the profile the same

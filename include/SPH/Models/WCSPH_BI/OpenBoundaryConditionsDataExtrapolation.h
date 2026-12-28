@@ -69,6 +69,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryData2D(
 
    //temp
    const VectorType bufferPosition = openBoundary->parameters.position;
+   const VectorType bufferOrientation = openBoundary->parameters.orientation;
+   const RealType orientationNormSquared = ( bufferOrientation, bufferOrientation );
 
    auto OpenBoundaryFluid = [ = ] __cuda_callable__(
                                LocalIndexType i,
@@ -108,7 +110,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryData2D(
       const VectorType v_i = view_v_openBound[ i ];
       const RealType rho_i = view_rho_openBound[ i ];
       const RealType p_i = EOS::DensityToPressure( rho_i, eosParams );
-      const VectorType ghostNode_i = { bufferPosition[ 0 ] - ( r_i[ 0 ] - bufferPosition[ 0 ] ), r_i[ 1 ] };  //FIXME
+      const RealType reflectionFactor = 2.f * ( ( r_i - bufferPosition ), bufferOrientation ) / orientationNormSquared;
+      const VectorType ghostNode_i = r_i - reflectionFactor * bufferOrientation;
 
       Matrix A_gn = 0.f;
       VectorExtendedType rho_gradrho_gn = 0.f;
@@ -178,6 +181,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryDensity2D(
 
    //temp
    const VectorType bufferPosition = openBoundary->parameters.position;
+   const VectorType bufferOrientation = openBoundary->parameters.orientation;
+   const RealType orientationNormSquared = ( bufferOrientation, bufferOrientation );
 
    auto OpenBoundaryFluid = [ = ] __cuda_callable__(
                                LocalIndexType i,
@@ -209,7 +214,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryDensity2D(
    {
       const VectorType r_i = view_points_openBound[ i ];
       const RealType rho_i = view_rho_openBound[ i ];
-      const VectorType ghostNode_i = { bufferPosition[ 0 ] - ( r_i[ 0 ] - bufferPosition[ 0 ] ), r_i[ 1 ] };  //FIXME
+      const RealType reflectionFactor = 2.f * ( ( r_i  - bufferPosition ), bufferOrientation ) / orientationNormSquared;
+      const VectorType ghostNode_i = r_i - reflectionFactor * bufferOrientation;
 
       Matrix A_gn = 0.f;
       VectorExtendedType rho_gradrho_gn = 0.f;
@@ -266,6 +272,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryVelocity2D(
 
    //temp
    const VectorType bufferPosition = openBoundary->parameters.position;
+   const VectorType bufferOrientation = openBoundary->parameters.orientation;
+   const RealType orientationNormSquared = ( bufferOrientation, bufferOrientation );
 
    auto OpenBoundaryFluid = [ = ] __cuda_callable__(
                                LocalIndexType i,
@@ -303,7 +311,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryVelocity2D(
       const VectorType v_i = view_v_openBound[ i ];
       const RealType rho_i = view_rho_openBound[ i ];
       const RealType p_i = EOS::DensityToPressure( rho_i, eosParams );
-      const VectorType ghostNode_i = { bufferPosition[ 0 ] - ( r_i[ 0 ] - bufferPosition[ 0 ] ), r_i[ 1 ] };  //FIXME
+      const RealType reflectionFactor = 2.f * ( ( r_i - bufferPosition ), bufferOrientation ) / orientationNormSquared;
+      const VectorType ghostNode_i = r_i - reflectionFactor * bufferOrientation;
 
       Matrix A_gn = 0.f;
       VectorExtendedType vx_gradvx_gn = 0.f;
@@ -365,6 +374,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryData3D(
 
    //temp
    const VectorType bufferPosition = openBoundary->parameters.position;
+   const VectorType bufferOrientation = openBoundary->parameters.orientation;
+   const RealType orientationNormSquared = ( bufferOrientation, bufferOrientation );
 
    auto OpenBoundaryFluid = [ = ] __cuda_callable__(
                                LocalIndexType i,
@@ -407,7 +418,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryData3D(
       const VectorType v_i = view_v_openBound[ i ];
       const RealType rho_i = view_rho_openBound[ i ];
       const RealType p_i = EOS::DensityToPressure( rho_i, eosParams );
-      const VectorType ghostNode_i = { bufferPosition[ 0 ] - ( r_i[ 0 ] - bufferPosition[ 0 ] ), r_i[ 1 ], r_i[ 2 ] };  //FIXME
+      const RealType reflectionFactor = 2.f * ( ( r_i - bufferPosition ), bufferOrientation ) / orientationNormSquared;
+      const VectorType ghostNode_i = r_i - reflectionFactor * bufferOrientation;
 
       Matrix A_gn = 0.f;
       VectorExtendedType rho_gradrho_gn = 0.f;
@@ -495,6 +507,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryDensity3D(
 
    //temp
    const VectorType bufferPosition = openBoundary->parameters.position;
+   const VectorType bufferOrientation = openBoundary->parameters.orientation;
+   const RealType orientationNormSquared = ( bufferOrientation, bufferOrientation );
 
    auto OpenBoundaryFluid = [ = ] __cuda_callable__(
                                LocalIndexType i,
@@ -526,7 +540,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryDensity3D(
    {
       const VectorType r_i = view_points_openBound[ i ];
       const RealType rho_i = view_rho_openBound[ i ];
-      const VectorType ghostNode_i = { bufferPosition[ 0 ] - ( r_i[ 0 ] - bufferPosition[ 0 ] ), r_i[ 1 ], r_i[ 2 ] };  //FIXME
+      const RealType reflectionFactor = 2.f * ( ( r_i - bufferPosition ), bufferOrientation ) / orientationNormSquared;
+      const VectorType ghostNode_i = r_i - reflectionFactor * bufferOrientation;
 
       Matrix A_gn = 0.f;
       VectorExtendedType rho_gradrho_gn = 0.f;
@@ -583,6 +598,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryVelocity3D(
 
    //temp
    const VectorType bufferPosition = openBoundary->parameters.position;
+   const VectorType bufferOrientation = openBoundary->parameters.orientation;
+   const RealType orientationNormSquared = ( bufferOrientation, bufferOrientation );
 
    auto OpenBoundaryFluid = [ = ] __cuda_callable__(
                                LocalIndexType i,
@@ -623,7 +640,8 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryVelocity3D(
       const VectorType v_i = view_v_openBound[ i ];
       const RealType rho_i = view_rho_openBound[ i ];
       const RealType p_i = EOS::DensityToPressure( rho_i, eosParams );
-      const VectorType ghostNode_i = { bufferPosition[ 0 ] - ( r_i[ 0 ] - bufferPosition[ 0 ] ), r_i[ 1 ], r_i[ 2 ] };  //FIXME
+      const RealType reflectionFactor = 2.f * ( ( r_i - bufferPosition ), bufferOrientation ) / orientationNormSquared;
+      const VectorType ghostNode_i = r_i - reflectionFactor * bufferOrientation;
 
       Matrix A_gn = 0.f;
       VectorExtendedType vx_gradvx_gn = 0.f;
@@ -662,3 +680,4 @@ WCSPH_BI< Particles, SPHState >::extrapolateOpenBoundaryVelocity3D(
 }
 
 }  // namespace TNL::SPH
+

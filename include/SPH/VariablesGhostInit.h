@@ -17,6 +17,9 @@ template< typename Field, typename Index >
 void
 initGhostField( Field& dst, Field& src, const Index& dstBegin, const Index& count )
 {
+   if constexpr( Field::ghost_initialization == GhostInitialization::Preserve )
+      return;
+
    auto dstView = dst.getView();
    auto srcView = src.getConstView();
    using DeviceType = typename std::decay_t< decltype( dstView ) >::DeviceType;
@@ -55,11 +58,12 @@ initGhostFields( DstTuple& dst, SrcTuple& src, const Index& dstBegin, const Inde
  * \brief Initialize the variable range [dstBegin, dstBegin + count) of `dst` from the
  * leading range of a compatible, freshly-read variable set `src`.
  *
- * Fields flagged ParticleField::readable (carried by the input file, exactly the
- * fields readVariables() reads) are copied; all other fields start at zero instead
- * of uninitialized memory. Members outside allFields() (e.g. referential indices,
- * identity-initialized by setSize) are never touched. Positions are not part of
- * the variable sets and must be copied by the caller separately.
+ * For fields with GhostInitialization::Automatic, fields flagged
+ * ParticleField::readable (carried by the input file, exactly the fields
+ * readVariables() reads) are copied; all other fields start at zero instead of
+ * uninitialized memory. Fields with GhostInitialization::Preserve are left
+ * completely untouched. Positions are not part of the variable sets and must be
+ * copied by the caller separately.
  */
 template< typename DstVariables, typename SrcVariables, typename Index >
 void

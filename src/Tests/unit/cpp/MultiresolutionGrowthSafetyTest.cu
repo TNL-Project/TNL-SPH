@@ -23,7 +23,7 @@ checkTransferredState( int& failures,
 {
    const auto& variables = *set->getVariables();
    const auto& history = *set->getIntegratorVariables();
-   expect( failures, variables.referentialIdx.getElement( index ) == stableId, label + ": stable referential ID" );
+   expect( failures, variables.referentialIdx.getArray().getElement( index ) == stableId, label + ": stable referential ID" );
    expect( failures, set->getPoints().getElement( index ) == expected.point, label + ": position" );
    expect( failures, variables.rho.getArray().getElement( index ) == expected.density, label + ": density" );
    expect( failures, variables.drho.getArray().getElement( index ) == 0.f, label + ": neutral density rate" );
@@ -64,7 +64,7 @@ checkNaNTransferredState( int& failures, const SetPointer& set, const bool sanit
    const auto& history = *set->getIntegratorVariables();
    const float expectedDensity = sanitized ? 1000.f : 1001.f;
    expect( failures, set->getPoints().getElement( 0 ) == ( Point{ 0.5f, 0.5f } ), label + ": position" );
-   expect( failures, variables.referentialIdx.getElement( 0 ) == 1000, label + ": stable referential ID" );
+   expect( failures, variables.referentialIdx.getArray().getElement( 0 ) == 1000, label + ": stable referential ID" );
    expect( failures, variables.marker.getArray().getElement( 0 ) == 100, label + ": marker" );
    expect( failures, variables.rho.getArray().getElement( 0 ) == expectedDensity, label + ": density policy" );
    expect( failures, variables.drho.getArray().getElement( 0 ) == 0.f, label + ": neutral density rate" );
@@ -165,7 +165,7 @@ checkSortedTransferState( int& failures )
    FluidPointer fluid = makeSet< FluidPointer >( 0, 0 );
    Pointer buffer = makeBuffer< Pointer >( 3, 3 );
    const SnapshotMap source = snapshotOf( buffer );
-   const int transferredId = buffer->getVariables()->referentialIdx.getElement( 2 );
+   const int transferredId = buffer->getVariables()->referentialIdx.getArray().getElement( 2 );
    ModelParams params;
 
    // Unique keys force the order (old 1, old 2, old 0). After removing key 2, old 2 is retyped.
@@ -203,7 +203,7 @@ checkSpawnedState( int& failures, const std::string& label )
       const std::string at = label + " slot " + std::to_string( i );
       const auto& variables = *buffer->getVariables();
       const auto& history = *buffer->getIntegratorVariables();
-      expect( failures, variables.referentialIdx.getElement( i ) == 4321 + i, at + ": fresh sequential ID" );
+      expect( failures, variables.referentialIdx.getArray().getElement( i ) == 4321 + i, at + ": fresh sequential ID" );
       expect( failures, variables.rho.getArray().getElement( i ) == params.rho0, at + ": initial density" );
       expect( failures, variables.v.getArray().getElement( i ) == Point{ 0.f, 0.f }, at + ": initial velocity" );
       expect( failures, variables.drho.getArray().getElement( i ) == 0.f, at + ": neutral density rate" );
@@ -297,7 +297,7 @@ makeExactlyFullInvalidSet()
    auto& history = *fluid->getIntegratorVariables();
    for( int i = 0; i < 5; ++i ) {
       particles->getPoints().setElement( i, points[ i ] );
-      variables.referentialIdx.setElement( i, 700 + i );
+      variables.referentialIdx.getArray().setElement( i, 700 + i );
       variables.rho.getArray().setElement( i, 1000.f + i );
       variables.drho.getArray().setElement( i, 10.f + i );
       variables.p.getArray().setElement( i, 100.f + i );
@@ -328,7 +328,7 @@ checkCudaInvalidGrowth( int& failures )
 
    const auto& variables = *fluid->getVariables();
    const auto& history = *fluid->getIntegratorVariables();
-   expect( failures, variables.referentialIdx.getElement( 0 ) == 700, "CUDA invalid growth: valid ID survives" );
+   expect( failures, variables.referentialIdx.getArray().getElement( 0 ) == 700, "CUDA invalid growth: valid ID survives" );
    expect( failures, fluid->getPoints().getElement( 0 ) == CudaGrowth::Point{ 0.5f, 0.5f },
            "CUDA invalid growth: valid position survives" );
    expect( failures, variables.rho.getArray().getElement( 0 ) == 1000.f, "CUDA invalid growth: density survives" );

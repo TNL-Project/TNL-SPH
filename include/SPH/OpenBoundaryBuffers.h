@@ -102,7 +102,7 @@ public:
       std::string identifier;
       VectorType position;
       VectorType orientation;
-      VectorType bufferWidth;
+      RealType bufferWidth;
    };
    OpenBoundaryParameters parameters;
 

@@ -75,13 +75,16 @@ latter's geometry.
    - For each directed interface (own → neighbor) with `boundary-ghost-buffer-<p>-n > 0`,
      read the pre-generated lattice into a temporary boundary set and append
      (`r`, `rho`, `v`, `marker`, `n`, `elementSize`) at the **tail of the own boundary
-     set** (`boundary[own]`). The VTK input carries no values for `drho`, `p`, `a` and
-     `gamma`; those start at zero instead of copying uninitialized memory. The solver
-     copies only the positions; the variable append is done by the generic
-     `initGhostRangeFrom` (`include/SPH/VariablesGhostInit.h`), which copies every
-     `ParticleField` flagged `readable` (exactly the fields `readVariables` reads) and
-     zero-fills the rest, so the policy is defined on the variables, not in the solver.
-     `numberOfGhostParticles` and `ghostBegin` are recorded per interface.
+     set** (`boundary[own]`). For `Automatic` fields, the VTK input carries no values
+     for `drho`, `p`, `a` and `gamma`; those start at zero instead of copying
+     uninitialized memory. `referentialIdx` is also non-readable but uses
+     `GhostInitialization::Preserve`, so its identity-initialized ghost IDs remain
+     unchanged. The solver copies only the positions; the variable append is done by
+     the generic `initGhostRangeFrom` (`include/SPH/VariablesGhostInit.h`), which copies
+     `Automatic` fields flagged `readable` (exactly the fields `readVariables` reads),
+     zero-fills other `Automatic` fields, and skips `Preserve` fields. The policy is
+     therefore defined on the variables, not in the solver. `numberOfGhostParticles`
+     and `ghostBegin` are recorded per interface.
    - Allocation: boundary allocations (`boundary_n_allocated`) must absorb the ghosts; a
      hard runtime error points at the allocation factor otherwise.
    - Ghost slots are addressed per step through a referential-index inverse
@@ -121,9 +124,9 @@ latter's geometry.
 |---|---|
 | `include/SPH/solvers/SolverMultiSetBlockMultiresolution.h` | `BoundaryGhostParticles` record, `BoundaryGhostUpdate` selector, per-interface list + referential-inverse scratch |
 | `include/SPH/solvers/SolverMultiSetBlockMultiresolution.hpp` | init: ghost file loading + tail merge (positions + `initGhostRangeFrom`, + allocation guard); `interact()`: phase separation (update all → refresh ghosts → interactions); refresh: both update methods |
-| `include/SPH/VariablesGhostInit.h` | `initGhostRangeFrom` — generic ghost variable init: copies `readable` (file-carried) fields, zero-fills the rest; never touches non-field members (`referentialIdx`) |
-| `include/SPH/Models/WCSPH_BI/Variables.h` | variables migrated to the `ParticleField` + `VariablesBase` field lists (`allFields()`); the flags encode read/write/sort and thereby the ghost-init policy |
-| `include/SPH/ParticleField.h` | `readable`/`writable` constexpr flags exposed for the generic ghost init |
+| `include/SPH/VariablesGhostInit.h` | `initGhostRangeFrom` — generic ghost variable init: `Automatic` copies `readable` fields and zero-fills the rest; `Preserve` fields are skipped |
+| `include/SPH/Models/WCSPH_BI/Variables.h` | variables use `ParticleField` + `VariablesBase` field lists (`allFields()`); `referentialIdx` is included with `GhostInitialization::Preserve` so its identity-initialized ghost IDs remain untouched |
+| `include/SPH/ParticleField.h` | `readable`/`writable` flags plus independent synchronization and ghost-initialization policies control the generic lifecycle |
 | `include/SPH/ConfigSetup.h` | `boundary-ghost-method` entry; `configBoundaryGhostBuffer` (`boundary-ghost-buffer-<p>-{particles,n}`) |
 | `src/tools/decomposition.py` | `boundaryGhostBuffers` section plumbing into the distributed-domain config |
 | `examples/WCSPH-BI/damBreak2D_WCSPH-BI_multiresolution/init_multi_resolution.py` | `_wall_lattice` / `_frame_and_band` / `generate_ghost_band_boundaries` |

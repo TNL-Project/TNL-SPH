@@ -268,8 +268,8 @@ def check_defaults_and_aliases(ctx):
 
 
 # ---------------------------------------------------------------------------
-# check D fixtures: write_open_boundary_params_inline (writeInitConfigFile.py:164-229).
-# Both patches are x-dominant so bufferWidth may be nonzero on x only.
+# check D fixtures: write_open_boundary_params (writeInitConfigFile.py:164-229).
+# Both patches provide a scalar buffer width along their orientation.
 # ---------------------------------------------------------------------------
 
 _OB_SETUP = {
@@ -300,53 +300,45 @@ _OB_SETUP = {
 }
 
 
-def check_open_boundary_inline_math(ctx):
-    """Inline OB writer: valid JSONC, position-2 == position+size per axis, bufferWidth nonzero only on the dominant axis."""
-    cf = ctx["cf"]
+def _write_open_boundary(cf, setup):
     with tempfile.TemporaryDirectory() as tmp:
         output = Path(tmp) / "ob.jsonc"
-        cf.write_open_boundary_params_inline(dict(_OB_SETUP), output_path=str(output))
+        cf.write_open_boundary_params(setup, output_path=str(output))
         emitted = output.read_text()
+    return json.loads(_strip_jsonc_comments(emitted))
 
-    parsed = json.loads(_strip_jsonc_comments(emitted))
 
-    if parsed["buffer1Type"] != "inlet":
-        return f"buffer1Type: expected 'inlet', got {parsed['buffer1Type']!r}"
-    if parsed["buffer2Type"] != "outlet":
-        return f"buffer2Type: expected 'outlet', got {parsed['buffer2Type']!r}"
+def check_open_boundary_inline_math(ctx):
+    """Direct OB writer uses nested buffers, position+size, scalar width, and 2x allocations."""
+    parsed = _write_open_boundary(ctx["cf"], dict(_OB_SETUP))
+    buffers = parsed["buffers"]
 
     for i, patch in enumerate(_OB_SETUP["open_boundary_patches"], start=1):
+        buffer = buffers[f"buffer{i}"]
+        if buffer["type"] != patch:
+            return f"buffer{i} type: expected {patch!r}, got {buffer['type']!r}"
+        if buffer["numberOfParticles"] != _OB_SETUP[f"{patch}_n"]:
+            return f"buffer{i} particle count does not match setup"
+        if buffer["numberOfAllocatedParticles"] != 2 * _OB_SETUP[f"{patch}_n"]:
+            return f"buffer{i} allocation does not preserve the 2x default"
+
         for ax in "xyz":
             want = _OB_SETUP[f"{patch}_position_{ax}"] + _OB_SETUP[f"{patch}_size_{ax}"]
-            got = parsed[f"buffer{i}Position2{ax.upper()}"]
+            got = buffer[f"position2-{ax}"]
             if abs(got - want) > 1e-6:
-                return (
-                    f"buffer{i}Position2{ax.upper()}: expected position+size = {want}, "
-                    f"got {got}"
-                )
+                return f"buffer{i} position2-{ax}: expected {want}, got {got}"
             want1 = _OB_SETUP[f"{patch}_position_{ax}"]
-            got1 = parsed[f"buffer{i}Position1{ax.upper()}"]
+            got1 = buffer[f"position1-{ax}"]
             if abs(got1 - want1) > 1e-6:
-                return (
-                    f"buffer{i}Position1{ax.upper()}: expected position = {want1}, "
-                    f"got {got1}"
-                )
+                return f"buffer{i} position1-{ax}: expected {want1}, got {got1}"
 
-        for ax in "xyz":
-            want = _OB_SETUP[f"{patch}_width"] if ax == "x" else 0.0
-            got = parsed[f"buffer{i}BufferWidth{ax.upper()}"]
-            if abs(got - want) > 1e-6:
-                return (
-                    f"buffer{i}BufferWidth{ax.upper()}: dominant orientation axis is x; "
-                    f"expected {want}, got {got}"
-                )
+        want_width = _OB_SETUP[f"{patch}_width"]
+        got_width = buffer["bufferWidth"]
+        if abs(got_width - want_width) > 1e-6:
+            return f"buffer{i} bufferWidth: expected {want_width}, got {got_width}"
 
-        got_density = parsed[f"buffer{i}Density"]
-        if abs(got_density - _OB_SETUP["density"]) > 1e-6:
-            return (
-                f"buffer{i}Density: expected setup['density'] = "
-                f"{_OB_SETUP['density']}, got {got_density}"
-            )
+        if abs(buffer["density"] - _OB_SETUP["density"]) > 1e-6:
+            return f"buffer{i} density does not match setup"
     return None
 
 

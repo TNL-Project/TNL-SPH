@@ -119,7 +119,7 @@ inline int
 findStableId( const FluidPointer& fluid, const int stableId )
 {
    for( int i = 0; i < fluid->getNumberOfParticles(); ++i )
-      if( fluid->getVariables()->referentialIdx.getElement( i ) == stableId )
+      if( fluid->getVariables()->referentialIdx.getArray().getElement( i ) == stableId )
          return i;
    return -1;
 }
@@ -150,7 +150,7 @@ setupTwoWay( Solver& solver )
    patches[ 0 ]->initZones( solver.fluidSets[ 0 ]->getParticles(), solver.fluidSets[ 1 ]->getParticles(), 1.f );
    patches[ 1 ]->initZones( solver.fluidSets[ 1 ]->getParticles(), solver.fluidSets[ 0 ]->getParticles(), 1.f );
    for( int p = 0; p < 2; ++p ) {
-      patches[ p ]->getVariables()->referentialIdx.setElement( 0, 9000 + p );
+      patches[ p ]->getVariables()->referentialIdx.getArray().setElement( 0, 9000 + p );
       patches[ p ]->getVariables()->rho.getArray().setElement( 0, -7.f );
       patches[ p ]->getVariables()->v.getArray().setElement( 0, Point{ -0.01f, 0.f } );
    }

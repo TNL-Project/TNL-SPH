@@ -29,8 +29,9 @@ public:
       GlobalIndexType numberOfParticlesPerCell = 75 )  //TODO: Move this to config params.
    {
       //initialize the zone
+      const typename ParticleZone::CoordinatesType zoneDimensions = dimensions;
       particleZone.setNumberOfParticlesPerCell( numberOfParticlesPerCell );
-      particleZone.assignCells( config.zoneFirstPoint, config.zoneSecondPoint, dimensions, origin, searchRadius );
+      particleZone.assignCells( config.zoneFirstPoint, config.zoneSecondPoint, zoneDimensions, origin, searchRadius );
    }
 
    void

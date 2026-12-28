@@ -38,55 +38,5 @@
     "initialTimeStep": placeholderTimeStep,
 
     // === Open boundary patches ===
-    "openBoundaryPatches": 2,
-
-    // Inline open boundary config (alternative to "openBoundaryConfig" file path).
-    "openBoundary": {
-        "buffers": {
-            "buffer1": {
-                // === Buffer 1 - inlet ===
-                "particles": "sources/openchannel_inlet.vtk",
-                "numberOfParticles": placeholderInletParticles,
-                "numberOfAllocatedParticles": placeholderAllocatedInletParticles,
-                "type": "inlet",
-                "identifier": "inlet",
-                "orientation-x": 1.0,
-                "orientation-y": 0.0,
-                "position1-x": placeholderInletPosition1_x,
-                "position1-y": placeholderInletPosition1_y,
-                "position2-x": placeholderInletPosition2_x,
-                "position2-y": placeholderInletPosition2_y,
-                "bufferWidth-x": placeholderInletWidth_x,
-                "bufferWidth-y": 0.0,
-                "rho_bc": "fixed",
-                "density": placeholderInletDensity,
-                "v_bc": "fixed",
-                "velocity-x": placeholderInletVelocity_x,
-                "velocity-y": placeholderInletVelocity_y
-            },
-
-            "buffer2": {
-                // === Buffer 2 - outlet ===
-                "particles": "sources/openchannel_outlet.vtk",
-                "numberOfParticles": placeholderOutletParticles,
-                "numberOfAllocatedParticles": placeholderAllocatedOutletParticles,
-                "type": "outlet",
-                "identifier": "outlet",
-                "orientation-x": -1.0,
-                "orientation-y": 0.0,
-                "position1-x": placeholderOutletPosition1_x,
-                "position1-y": placeholderOutletPosition1_y,
-                "position2-x": placeholderOutletPosition2_x,
-                "position2-y": placeholderOutletPosition2_y,
-                "bufferWidth-x": placeholderOutletWidth_x,
-                "bufferWidth-y": 0.0,
-                "rho_bc": "extrapolated",
-                "density": placeholderOutletDensity,
-                "v_bc": "extrapolated",
-                "velocity-x": placeholderOutletVelocity_x,
-                "velocity-y": placeholderOutletVelocity_y,
-                "extrapolationDetTreshold": 1e3
-            }
-        }
-    }
+    "openBoundaryPatches": placeholderNumberOfOpenBoundaryPatches
 }

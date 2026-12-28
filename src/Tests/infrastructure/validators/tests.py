@@ -81,7 +81,7 @@ def _open_patch_entry():
             "orientation_x": 1.0, "orientation_y": 0.0, "orientation_z": 0.0,
             "position_1_x": 0.0, "position_1_y": 0.1, "position_1_z": 0.0,
             "position_2_x": 0.0, "position_2_y": 0.3, "position_2_z": 0.0,
-            "bufferWidth_x": 0.05, "bufferWidth_y": 0.0, "bufferWidth_z": 0.0,
+            "bufferWidth": 0.05,
             "paired_periodic_buffer": -1,
         },
     }
@@ -96,7 +96,7 @@ def _periodic_entry(ident, paired):
             "orientation_x": 1.0, "orientation_y": 0.0, "orientation_z": 0.0,
             "position_1_x": 0.0, "position_1_y": 0.1, "position_1_z": 0.0,
             "position_2_x": 0.0, "position_2_y": 0.3, "position_2_z": 0.0,
-            "bufferWidth_x": 0.05, "bufferWidth_y": 0.0, "bufferWidth_z": 0.0,
+            "bufferWidth": 0.05,
             "paired_periodic_buffer": paired,
         },
     }
@@ -219,7 +219,7 @@ def make_expectations(*, scenario="single"):
             "orientation": [1.0, 0.0, 0.0],
             "position_1": [0.0, 0.1, 0.0],
             "position_2": [0.0, 0.3, 0.0],
-            "buffer_width": [0.05, 0.0, 0.0],
+            "buffer_width": 0.05,
             "paired_periodic_buffer": -1,
             "shift_vector": [0.0, 0.0, 0.0],
         }],

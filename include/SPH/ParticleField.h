@@ -20,6 +20,15 @@ enum class Swap
 };
 
 /**
+ * \brief Ghost-range initialization policy for particle fields.
+ */
+enum class GhostInitialization
+{
+   Automatic,
+   Preserve
+};
+
+/**
  * \brief One particle variable together with its lifecycle metadata.
  *
  * \tparam ArrayType the array type used to store the variable (e.g.
@@ -27,17 +36,21 @@ enum class Swap
  *                   \ref SPHFluidTraits::VectorArrayType,
  *                   \ref SPHFluidTraits::IndexArrayType).
  * \tparam UseSwap   Swap::Yes if the field owns a swap buffer used by
- *                   sortVariables(); Swap::No otherwise. Swapped fields are
- *                   also the only ones synchronizeVariables() exchanges.
+ *                   sortVariables(); Swap::No otherwise.
  * \tparam Readable  if true, readVariables() reads this field from input.
  * \tparam Writable  if true, writeVariables() writes this field to output.
  * \tparam Optional  if true, a missing field in input is warned, not fatal.
+ * \tparam Synchronizable if true, enables synchronization when UseSwap is Swap::Yes;
+ *                        has no effect for Swap::No and defaults to (UseSwap == Swap::Yes).
+ * \tparam GhostInit Automatic copies readable fields into ghost ranges and
+ *                   zeros non-readable fields; Preserve leaves them untouched.
  *
  * The reader and writer each expose a single unified call for both scalar and
  * vector arrays, so ParticleField does not carry a scalar/vector kind: read()
  * and write() issue exactly one call.
  */
-template< typename ArrayType, Swap UseSwap = Swap::Yes, bool Readable = true, bool Writable = true, bool Optional = false >
+template< typename ArrayType, Swap UseSwap = Swap::Yes, bool Readable = true, bool Writable = true, bool Optional = false,
+          bool Synchronizable = ( UseSwap == Swap::Yes ), GhostInitialization GhostInit = GhostInitialization::Automatic >
 class ParticleField
 {
 public:
@@ -47,6 +60,7 @@ public:
    // lifecycle flags exposed for generic facilities (e.g. VariablesGhostInit.h)
    static constexpr bool readable = Readable;
    static constexpr bool writable = Writable;
+   static constexpr GhostInitialization ghost_initialization = GhostInit;
 
    ParticleField() = default;
 
@@ -162,7 +176,7 @@ public:
    void
    synchronize( Synchronizer& synchronizer, DistributedParticlesPointer& distributedParticles )
    {
-      if constexpr( has_swap )
+      if constexpr( has_swap && Synchronizable )
          synchronizer.synchronize( field_, distributedParticles );
    }
 

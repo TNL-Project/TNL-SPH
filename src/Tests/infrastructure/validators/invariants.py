@@ -246,26 +246,11 @@ def rule_patches_open_boundary_geometry(report: dict, expectations: dict) -> Opt
                     f"open patch '{ident}' {key}={reported} lies outside the "
                     f"domain [{origin} .. {size}]")
 
-        orientation = [cfg.get("orientation_x", 0.0),
-                       cfg.get("orientation_y", 0.0),
-                       cfg.get("orientation_z", 0.0)]
-        width = [cfg.get("bufferWidth_x", 0.0),
-                 cfg.get("bufferWidth_y", 0.0),
-                 cfg.get("bufferWidth_z", 0.0)]
-        dominant = max(range(3), key=lambda k: abs(float(orientation[k])))
-        for k in range(3):
-            nonzero = abs(float(width[k])) > REL_TOL
-            if k == dominant and not nonzero:
-                return Finding(
-                    PATCHES_OPEN,
-                    f"open patch '{ident}' bufferWidth is zero on the dominant "
-                    f"orientation axis {'xyz'[dominant]} (width={width})")
-            if k != dominant and nonzero:
-                return Finding(
-                    PATCHES_OPEN,
-                    f"open patch '{ident}' bufferWidth[{ 'xyz'[k] }]={width[k]} is "
-                    f"nonzero off the dominant orientation axis "
-                    f"{'xyz'[dominant]}")
+        width = float(cfg.get("bufferWidth", 0.0))
+        if abs(width) <= REL_TOL:
+            return Finding(
+                PATCHES_OPEN,
+                f"open patch '{ident}' bufferWidth is zero")
     return None
 
 
