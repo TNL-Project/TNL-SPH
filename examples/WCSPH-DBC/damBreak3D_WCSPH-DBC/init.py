@@ -7,6 +7,8 @@ sys.path.append('../../../src/tools')
 import saveParticlesVTK
 import vtk
 from vtk.numpy_interface import dataset_adapter as dsa
+import writeInitConfigFile as cf
+import computeDomainSize
 
 def generate_geometry_with_dualsphysics_gencase( dp ):
     subprocess.check_call( [ './generateGeometryWithDualSPHysicsGenCase.sh', str( dp ) ],
@@ -74,81 +76,6 @@ def process_dam_break_boundary_particles( setup ):
     setup[ "domain_end_y" ] = max( np_points_box[ :, 1 ] )
     setup[ "domain_end_z" ] = max( np_points_box[ :, 2 ] )
 
-def compute_domain_size( setup ):
-    search_radius = setup[ "search_radius" ]
-
-    # Resize domain by one layer of cells
-    eps = 1.005
-    eps_sloshing = 1.5
-    domain_origin_x = eps * ( setup[ "domain_origin_x" ] - search_radius )
-    domain_origin_y = eps * ( setup[ "domain_origin_y" ] - search_radius )
-    domain_origin_z = eps * ( setup[ "domain_origin_z" ] - search_radius )
-    domain_end_x = eps * ( setup[ "domain_end_x" ] + search_radius )
-    domain_end_y = eps * ( setup[ "domain_end_y" ] + search_radius )
-    domain_end_z = eps_sloshing * ( setup[ "domain_end_z" ] + search_radius ) # increase size in z due to sloshing
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-    domain_size_z = domain_end_z - domain_origin_z
-
-    extra_parameters = {
-        "domain_origin_x" : domain_origin_x,
-        "domain_origin_y" : domain_origin_y,
-        "domain_origin_z" : domain_origin_z,
-        "domain_size_x" : domain_size_x,
-        "domain_size_y" : domain_size_y,
-        "domain_size_z" : domain_size_z
-    }
-    setup.update( extra_parameters )
-
-def write_simulation_params( setup ):
-
-    # write parameters to config file
-    with open( 'template/config_template.jsonc', 'r' ) as file :
-      config_file = file.read()
-
-    config_file = config_file.replace( 'placeholderSearchRadius', f'{ setup[ "search_radius" ] }' )
-    config_file = config_file.replace( 'placeholderDomainOrigin-x', f'{setup[ "domain_origin_x" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainOrigin-y', f'{setup[ "domain_origin_y" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainOrigin-z', f'{setup[ "domain_origin_z" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainSize-x', f'{setup[ "domain_size_x" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainSize-y', f'{setup[ "domain_size_y" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainSize-z', f'{setup[ "domain_size_z" ]:.5f}' )
-
-    config_file = config_file.replace( 'placeholderInitParticleDistance', f'{ setup[ "dp" ] }' )
-    config_file = config_file.replace( 'placeholderSmoothingLength', f'{ setup[ "smoothing_length" ] }' )
-    config_file = config_file.replace( 'placeholderMass', f'{ setup[ "particle_mass" ] }' )
-    config_file = config_file.replace( 'placeholderSpeedOfSound', f'{ setup[ "speed_of_sound" ] }' )
-    config_file = config_file.replace( 'placeholderDensity', f'{ setup[ "density" ] }' )
-    config_file = config_file.replace( 'placeholderTimeStep', f'{ setup[ "time_step" ] }' )
-    config_file = config_file.replace( 'placeholderCFL', f'{ setup[ "cfl" ] }' )
-    config_file = config_file.replace( 'placeholderAlpha', f'{ setup[ "alpha" ] }' )
-    config_file = config_file.replace( 'placeholderDynamicViscosity', f'{ setup[ "dynamic_viscosity" ] }' )
-    config_file = config_file.replace( 'placeholderFluidParticles', f'{ setup[ "fluid_n" ] }' )
-    config_file = config_file.replace( 'placeholderAllocatedFluidParticles', f'{ setup[ "fluid_n" ] }' )
-    config_file = config_file.replace( 'placeholderBoundaryParticles', f'{ setup[ "boundary_n" ] }' )
-    config_file = config_file.replace( 'placeholderAllocatedBoundaryParticles', f'{ setup[ "boundary_n" ] }' )
-
-    with open( 'sources/config.jsonc', 'w' ) as file:
-      file.write( config_file )
-
-    # write parameters to config header file
-    with open( 'template/config_template.h', 'r' ) as file :
-      config_file = file.read()
-
-    config_file = config_file.replace( '#placeholderBoundaryConditionsType',  setup[ "bc_type" ] )
-    config_file = config_file.replace( '#placeholderDiffusiveTerm', setup[ "diffusive_term" ] )
-    config_file = config_file.replace( '#placeholderViscosTerm', setup[ "viscous_term" ] )
-
-    with open( 'template/config.h', 'w' ) as file:
-      file.write( config_file )
-
-def configure_and_write_measuretool_parameters():
-    # write parameters to config file
-    with open( 'template/config-measuretool_template.jsonc', 'r' ) as file :
-      config_file = file.read()
-    with open( 'sources/config-measuretool.jsonc', 'w' ) as file:
-      file.write( config_file )
-
 if __name__ == "__main__":
     import sys
     import argparse
@@ -210,11 +137,11 @@ if __name__ == "__main__":
     process_dam_break_boundary_particles( dambreak_setup )
 
     # setup parameters
-    compute_domain_size( dambreak_setup )
+    computeDomainSize.compute_domain_size( dambreak_setup )
 
     # write simulation params
     pprint( dambreak_setup )
-    write_simulation_params( dambreak_setup )
+    cf.write_simulation_params( dambreak_setup )
 
     # setup measuretool
-    configure_and_write_measuretool_parameters()
+    cf.write_measuretool_params( dambreak_setup )

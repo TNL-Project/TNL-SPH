@@ -6,12 +6,7 @@ sys.path.append('../../../src/tools')
 import saveParticlesVTK
 import writeInitConfigFile as cf
 import computeDomainSize
-
-def compute_hydrostatic_density( ry, fluid_height, rho0, speed_of_sound ):
-    hydrostaticPressure = rho0 * 9.81 * ( fluid_height - ry )
-    hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
-    #hydrostaticDensity = rho0 + hydrostaticPressure / speed_of_sound**2
-    return hydrostaticDensity
+import initialCondifionFunctions as ic
 
 def generate_dam_break_fluid_particles( setup ):
     fluid_rx = []; fluid_ry = []
@@ -28,7 +23,7 @@ def generate_dam_break_fluid_particles( setup ):
         for y in range( fluid_height_n ):
             fluid_rx.append( dp * ( x + 1 ) )
             fluid_ry.append( dp * ( y + 1 ) )
-            fluid_density.append( compute_hydrostatic_density( fluid_ry[ -1 ], fluid_height, rho0, speed_of_sound ) )
+            fluid_density.append( ic.hydrostatic_density( fluid_ry[ -1 ], fluid_height, rho0, speed_of_sound ) )
 
     fluid_n = len( fluid_rx )
     fluid_r = np.array( ( fluid_rx, fluid_ry, np.zeros( fluid_n ) ), dtype=float ).T #!!

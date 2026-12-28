@@ -6,6 +6,8 @@ sys.path.append('../../../src/tools')
 import saveParticlesVTK
 import domainGrid
 import writeInitConfigFile as cf
+import computeDomainSize
+import initialCondifionFunctions as ic
 
 def velocity_paraboloid_profile( r_x, r_y, r_z, setup ):
     v_max = 0.5
@@ -46,8 +48,7 @@ def generate_channel_fluid_particles( setup ):
                 fluid_vy.append( setup[ "inlet_velocity_y" ] )
                 fluid_vz.append( setup[ "inlet_velocity_z" ] )
 
-                hydrostaticPressure = rho0 * 9.81 * ( setup[ 'channel_height' ] - fluid_rz[ -1 ] )
-                hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
+                hydrostaticDensity = ic.hydrostatic_density( fluid_rz[ -1 ], setup[ 'channel_height' ], rho0, speed_of_sound )
                 fluid_density.append( hydrostaticDensity )
 
     fluid_n = len( fluid_rx )
@@ -169,31 +170,6 @@ def generate_channel_open_boundary_particles( setup, prefix ):
 
     setup[ prefix + "_n" ] = patch_n
 
-def compute_domain_size( setup ):
-    search_radius = setup[ "search_radius" ]
-
-    # Resize domain by one layer of cells
-    eps = 1.005
-    domain_origin_x = eps * ( setup[ "domain_origin_x" ] - search_radius )
-    domain_origin_y = eps * ( setup[ "domain_origin_y" ] - search_radius )
-    domain_origin_z = eps * ( setup[ "domain_origin_z" ] - search_radius )
-    domain_end_x = eps * ( setup[ "domain_end_x" ] + search_radius )
-    domain_end_y = eps * ( setup[ "domain_end_y" ] + search_radius )
-    domain_end_z = eps * ( setup[ "domain_end_z" ] + search_radius )
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-    domain_size_z = domain_end_z - domain_origin_z
-
-    extra_parameters = {
-        "domain_origin_x" : domain_origin_x,
-        "domain_origin_y" : domain_origin_y,
-        "domain_origin_z" : domain_origin_z,
-        "domain_size_x" : domain_size_x,
-        "domain_size_y" : domain_size_y,
-        "domain_size_z" : domain_size_z,
-    }
-    setup.update( extra_parameters )
-
 def write_simulation_params( setup ):
     dp = setup[ "dp" ]
     config_setup = dict( setup )
@@ -311,7 +287,7 @@ if __name__ == "__main__":
     generate_channel_open_boundary_particles( channel_with_pipe_setup, "outlet" )
 
     # setup parameters
-    compute_domain_size( channel_with_pipe_setup )
+    computeDomainSize.compute_domain_size( channel_with_pipe_setup )
 
     pprint( channel_with_pipe_setup )
     # write simulation params

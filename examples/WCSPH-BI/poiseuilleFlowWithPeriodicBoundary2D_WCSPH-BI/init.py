@@ -5,6 +5,8 @@ import sys
 sys.path.append('../../../src/tools')
 import saveParticlesVTK
 import domainGrid
+import writeInitConfigFile as cf
+import computeDomainSize
 
 def generate_channel_fluid_particles( setup ):
     dp = setup[ "dp" ]
@@ -108,91 +110,6 @@ def generate_channel_open_boundary_particles( setup, prefix ):
 
     setup[ prefix + "_n" ] = patch_n
 
-def compute_domain_size( setup ):
-    search_radius = setup[ "search_radius" ]
-
-    # Resize domain by one layer of cells
-    # For BI, we use overlap 2 * search_radius just to be sure we have the additional layer of empty cells
-    eps = 1.005
-    domain_origin_x = eps * ( setup[ "domain_origin_x" ] -  1.5 * search_radius )
-    domain_origin_y = eps * ( setup[ "domain_origin_y" ] - 1.5 * search_radius )
-    domain_end_x = eps * ( setup[ "domain_end_x" ] + 1.5 * search_radius )
-    domain_end_y = eps * ( setup[ "domain_end_y" ] + 1.5 * search_radius )
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-
-    extra_parameters = {
-        "domain_origin_x" : domain_origin_x,
-        "domain_origin_y" : domain_origin_y,
-        "domain_size_x" : domain_size_x,
-        "domain_size_y" : domain_size_y
-    }
-    setup.update( extra_parameters )
-
-def write_simulation_params( setup ):
-
-    # write parameters to config file
-    with open( 'template/config_template.jsonc', 'r' ) as file :
-      config_file = file.read()
-
-    config_file = config_file.replace( 'placeholderSearchRadius', str( round( setup[ "search_radius" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainOrigin-x', str( round( setup[ "domain_origin_x" ], 5 ) ) )
-    config_file = config_file.replace( 'placeholderDomainOrigin-y', str( round( setup[ "domain_origin_y" ], 5 ) ) )
-    config_file = config_file.replace( 'placeholderDomainSize-x', str( round( setup[ "domain_size_x" ], 5  ) ) )
-    config_file = config_file.replace( 'placeholderDomainSize-y', str( round( setup[ "domain_size_y" ], 5  ) ) )
-
-    config_file = config_file.replace( 'placeholderInitParticleDistance', str( setup[ "dp" ] ) )
-    config_file = config_file.replace( 'placeholderSmoothingLength', str( round( setup[ "smoothing_lenght" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderMass', str( setup[ "particle_mass" ] ) )
-    config_file = config_file.replace( 'placeholderSpeedOfSound', str( setup[ "speed_of_sound" ] ) )
-    config_file = config_file.replace( 'placeholderDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderTimeStep', str( setup[ "time_step" ] ) )
-    config_file = config_file.replace( 'placeholderFluidParticles', str( setup[ "fluid_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedFluidParticles', str( setup[ "fluid_n" ] ) )
-    config_file = config_file.replace( 'placeholderBoundaryParticles', str( setup[ "boundary_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedBoundaryParticles', str( setup[ "boundary_n" ] ) )
-
-    with open( 'sources/config.jsonc', 'w' ) as file:
-      file.write( config_file )
-
-    # write parameters to config file
-    with open( 'template/config-periodic-boundary_template.jsonc', 'r' ) as file :
-      config_file = file.read()
-
-    config_file = config_file.replace( 'placeholderPeriodicityLeftParticles', str( setup[ "periodicityLeft_n" ] ) )
-    config_file = config_file.replace( 'placeholderPeriodicityLeftAllocatedParticles', str( 2 * setup[ "periodicityLeft_n" ] ) )
-    config_file = config_file.replace( 'placeholderPeriodicityRightParticles', str( setup[ "periodicityRight_n" ] ) )
-    config_file = config_file.replace( 'placeholderPeriodicityRightAllocatedParticles', str( 2 * setup[ "periodicityRight_n" ] ) )
-
-    config_file = config_file.replace( 'placeholderInletOrientation_x', str( setup[ "periodicityLeft_orientation_x" ] ) )
-    config_file = config_file.replace( 'placeholderInletOrientation_y', str( setup[ "periodicityLeft_orientation_y" ] ) )
-    config_file = config_file.replace( 'placeholderInletVelocity_x', str( setup[ "periodicityLeft_velocity_x" ] ) )
-    config_file = config_file.replace( 'placeholderInletVelocity_y', str( setup[ "periodicityLeft_velocity_y" ] ) )
-    config_file = config_file.replace( 'placeholderInletPosition1_x', str( setup[ "periodicityLeft_position_x" ]  + setup[ "dp" ] / 2 ) ) #TODO
-    config_file = config_file.replace( 'placeholderInletPosition1_y', str( setup[ "periodicityLeft_position_y" ] ) )
-    config_file = config_file.replace( 'placeholderInletPosition2_x', str( setup[ "periodicityLeft_position_x" ]  + setup[ "dp" ] / 2 ) ) #TODO
-    config_file = config_file.replace( 'placeholderInletPosition2_y', str( setup[ "periodicityLeft_position_y" ] + setup[ "periodicityLeft_height" ] - setup[ "dp" ] / 2 ) ) #TODO
-    config_file = config_file.replace( 'placeholderInletDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderInletWidth', str( round( setup[ "periodicityLeft_width" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderInletShiftVector_x', str( round( setup[ "periodicityLeft_shift_vector_x" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderInletShiftVector_y', str( 0. ) )
-
-    config_file = config_file.replace( 'placeholderOutletOrientation_x', str( setup[ "periodicityRight_orientation_x" ] ) )
-    config_file = config_file.replace( 'placeholderOutletOrientation_y', str( setup[ "periodicityRight_orientation_y" ] ) )
-    config_file = config_file.replace( 'placeholderOutletVelocity_x', str( setup[ "periodicityRight_velocity_x" ] ) )
-    config_file = config_file.replace( 'placeholderOutletVelocity_y', str( setup[ "periodicityRight_velocity_y" ] ) )
-    config_file = config_file.replace( 'placeholderOutletPosition1_x', str( setup[ "periodicityRight_position_x" ] - setup[ "dp" ] / 2 ) ) #TODO
-    config_file = config_file.replace( 'placeholderOutletPosition1_y', str( setup[ "periodicityRight_position_y" ] ) )
-    config_file = config_file.replace( 'placeholderOutletPosition2_x', str( setup[ "periodicityRight_position_x" ] - setup[ "dp" ] / 2 ) ) #FIXME
-    config_file = config_file.replace( 'placeholderOutletPosition2_y', str( setup[ "periodicityRight_position_y" ] + setup[ "periodicityRight_height" ] - setup[ "dp" ] / 2  ) )
-    config_file = config_file.replace( 'placeholderOutletDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderOutletWidth', str( round( setup[ "periodicityRight_width" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderOutletShiftVector_x', str( round( setup[ "periodicityRight_shift_vector_x" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderOutletShiftVector_y', str( 0. ) )
-
-    with open( 'sources/config-periodic-boundary.jsonc', 'w' ) as file:
-      file.write( config_file )
-
 def write_domain_background_grid( setup ):
     domainGrid.write_domain_grid( setup, "sources/openchannel_grid.vtk" )
 
@@ -233,6 +150,7 @@ if __name__ == "__main__":
         # geometric size
         "channel_length" : args.channel_length,
         "channel_height" : args.channel_height,
+        "periodic_boundary_patches" : [ "periodicityLeft", "periodicityRight" ],
         # left periodic boundary condition
         "periodicityLeft_position_x" : 0.,
         "periodicityLeft_position_y" : 0. + args.dp,
@@ -281,11 +199,12 @@ if __name__ == "__main__":
     generate_channel_open_boundary_particles( openchannel_setup, "periodicityRight" )
 
     # setup parameters
-    compute_domain_size( openchannel_setup )
+    computeDomainSize.compute_domain_size( openchannel_setup, search_radius_factor=1.5 )
 
     pprint( openchannel_setup )
     # write simulation params
-    write_simulation_params( openchannel_setup )
+    cf.write_simulation_params( openchannel_setup )
+    cf.write_periodic_boundary_params( openchannel_setup )
 
     #write linked list background grid
     write_domain_background_grid( openchannel_setup )

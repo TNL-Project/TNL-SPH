@@ -73,7 +73,7 @@
     "distributedDomain": {
         // Subdomains informations
         placeholderDistributedDomainContent
-    },
+    }
 
     // === Measure tool initialization section ===
     // "measuretool": {

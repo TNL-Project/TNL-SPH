@@ -4,6 +4,8 @@ import numpy as np
 import sys
 sys.path.append('../../../src/tools')
 import saveParticlesVTK
+import writeInitConfigFile as cf
+import computeDomainSize
 import math
 from pathlib import Path
 
@@ -11,17 +13,9 @@ from pathlib import Path
 example_dir = Path(__file__).parent
 project_dir = (example_dir / ".." / ".." / ".." ).resolve()
 
-def compute_hydrostatic_density( ry, fluid_height, rho0, speed_of_sound ):
-    hydrostaticPressure = rho0 * 9.81 * ( fluid_height - ry )
-    #hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
-    hydrostaticDensity = rho0 + hydrostaticPressure / speed_of_sound**2
-    return hydrostaticDensity
-
-def compute_hydrostatic_density_with_profile( rx, ry, fluid_lenght, fluid_height, rho0, speed_of_sound ):
-    hydrostaticPressure = rho0 * 9.81 * ( fluid_height - ry ) * math.cos(0.5 * math.pi * ( rx ) / fluid_lenght )
-    #hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
-    hydrostaticDensity = rho0 + hydrostaticPressure / speed_of_sound**2
-    return hydrostaticDensity
+def compute_hydrostatic_density_with_profile(rx, ry, fluid_length, fluid_height, rho0, speed_of_sound):
+    pressure = rho0 * 9.81 * (fluid_height - ry) * math.cos(0.5 * math.pi * rx / fluid_length)
+    return rho0 + pressure / speed_of_sound**2
 
 def generate_dam_break_fluid_particles( setup ):
     fluid_rx = []; fluid_ry = []
@@ -126,75 +120,6 @@ def generate_dam_break_boundary_particles_light( setup ):
     setup[ "domain_end_x" ] = max( box_rx )
     setup[ "domain_end_y" ] = max( box_ry )
 
-def compute_domain_size( setup ):
-    search_radius = setup[ "search_radius" ]
-    # Resize domain by one layer of cells
-    eps = 1.005
-    eps_sloshing = 1.2
-    domain_origin_x = eps * ( setup[ "domain_origin_x" ] - search_radius )
-    domain_origin_y = eps * ( setup[ "domain_origin_y" ] - search_radius )
-    domain_end_x = eps * ( setup[ "domain_end_x" ] + search_radius )
-    domain_end_y = eps_sloshing * ( setup[ "domain_end_y" ] + search_radius )
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-
-    extra_parameters = {
-        "domain_origin_x" : domain_origin_x,
-        "domain_origin_y" : domain_origin_y,
-        "domain_size_x" : domain_size_x,
-        "domain_size_y" : domain_size_y,
-    }
-    setup.update( extra_parameters )
-
-def write_simulation_params( setup ):
-    # write parameters to config file
-    with open( 'template/config_template.jsonc', 'r' ) as file :
-      config_file = file.read()
-
-    config_file = config_file.replace( 'placeholderSearchRadius', f'{ setup[ "search_radius" ] }' )
-    config_file = config_file.replace( 'placeholderDomainOrigin-x', f'{setup[ "domain_origin_x" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainOrigin-y', f'{setup[ "domain_origin_y" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainSize-x', f'{setup[ "domain_size_x" ]:.5f}' )
-    config_file = config_file.replace( 'placeholderDomainSize-y', f'{setup[ "domain_size_y" ]:.5f}' )
-
-    config_file = config_file.replace( 'placeholderInitParticleDistance', f'{ setup[ "dp" ] }' )
-    config_file = config_file.replace( 'placeholderSmoothingLength', f'{ setup[ "smoothing_length" ] }' )
-    config_file = config_file.replace( 'placeholderMass', f'{ setup[ "particle_mass" ] }' )
-    config_file = config_file.replace( 'placeholderBoundaryElementSize', f'{ setup[ "dp" ] }' )
-    config_file = config_file.replace( 'placeholderSpeedOfSound', f'{ setup[ "speed_of_sound" ] }' )
-    config_file = config_file.replace( 'placeholderDensity', f'{ setup[ "density" ] }' )
-    config_file = config_file.replace( 'placeholderTimeStep', f'{ setup[ "time_step" ] }' )
-    config_file = config_file.replace( 'placeholderCFL', f'{ setup[ "cfl" ] }' )
-    config_file = config_file.replace( 'placeholderAlpha', f'{ setup[ "alpha" ] }' )
-    config_file = config_file.replace( 'placeholderDynamicViscosity', f'{ setup[ "dynamic_viscosity" ] }' )
-    config_file = config_file.replace( 'placeholderFluidParticles', f'{ setup[ "fluid_n" ] }' )
-    config_file = config_file.replace( 'placeholderAllocatedFluidParticles', f'{ setup[ "fluid_n" ] }' )
-    config_file = config_file.replace( 'placeholderBoundaryParticles', f'{ setup[ "boundary_n" ] }' )
-    config_file = config_file.replace( 'placeholderAllocatedBoundaryParticles', f'{ setup[ "boundary_n" ] }' )
-
-    with open( 'sources/config.jsonc', 'w' ) as file:
-      file.write( config_file )
-
-    # write parameters to config header file
-    with open( 'template/config_template.h', 'r' ) as file :
-      config_file = file.read()
-
-    config_file = config_file.replace( '#placeholderBoundaryConditionsType',  setup[ "bc_type" ] )
-    config_file = config_file.replace( '#placeholderBoundaryCorrection',  setup[ "bc_correction" ] )
-    config_file = config_file.replace( '#placeholderDiffusiveTerm', setup[ "diffusive_term" ] )
-    config_file = config_file.replace( '#placeholderViscosTerm', setup[ "viscous_term" ] )
-    config_file = config_file.replace( '#placeholderTimeIntegration', setup[ "time_integration" ] )
-
-    with open( 'template/config.h', 'w' ) as file:
-      file.write( config_file )
-
-def configure_and_write_measuretool_parameters( dambreak_setup ):
-    # write parameters to config file
-    with open( 'template/config-measuretool_template.jsonc', 'r' ) as file :
-      config_file = file.read()
-    with open( 'sources/config-measuretool.jsonc', 'w' ) as file:
-      file.write( config_file )
-
 def set_paraview_states_paths():
     import re
     template_dir = ( example_dir / "template" ).resolve()
@@ -249,7 +174,7 @@ if __name__ == "__main__":
         "speed_of_sound" : args.speed_of_sound,
         "cfl" : args.cfl,
         "particle_mass" : args.density * ( args.dp * args.dp ),
-        "boundary_element_size" : args.dp * args.dp,
+        "boundary_element_size" : args.dp,
         "smoothing_length" : args.h_coef * args.dp,
         "search_radius" : 2 * args.h_coef * args.dp,
         "time_step" : args.cfl * ( args.h_coef * args.dp ) / args.speed_of_sound,
@@ -281,11 +206,11 @@ if __name__ == "__main__":
     generate_dam_break_boundary_particles_light( dambreak_setup )
 
     # setup parameters
-    compute_domain_size( dambreak_setup )
+    computeDomainSize.compute_domain_size( dambreak_setup )
 
     print( "Complete example setup:" )
     pprint( dambreak_setup )
     # write simulation params
-    write_simulation_params( dambreak_setup )
-    configure_and_write_measuretool_parameters( dambreak_setup )
+    cf.write_simulation_params( dambreak_setup )
+    cf.write_measuretool_params( dambreak_setup )
     set_paraview_states_paths()

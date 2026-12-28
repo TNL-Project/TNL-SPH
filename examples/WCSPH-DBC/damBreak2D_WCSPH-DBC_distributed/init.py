@@ -5,6 +5,8 @@ import numpy as np
 import sys
 sys.path.append('../../../src/tools')
 import saveParticlesVTK
+import writeInitConfigFile as cf
+import computeDomainSize
 
 def generate_dam_break_fluid_particles( setup ):
     dp = setup[ "dp" ]
@@ -347,27 +349,6 @@ def split_to_subdomains( setup, fluid_rx, fluid_ry, box_rx, box_ry ):
 
     print( "\n" )
 
-def compute_domain_size( setup ):
-    search_radius = setup[ "search_radius" ]
-
-    # Resize domain by one layer of cells
-    eps = 1.005
-    eps_sloshing = 1.2
-    domain_origin_x = eps * ( setup[ "domain_origin_x" ] - search_radius )
-    domain_origin_y = eps * ( setup[ "domain_origin_y" ] - search_radius )
-    domain_end_x = eps * ( setup[ "domain_end_x" ] + search_radius )
-    domain_end_y = eps_sloshing * ( setup[ "domain_end_y" ] + search_radius ) #increase size in y due to sloshing
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-
-    extra_parameters = {
-        "domain_origin_x" : domain_origin_x,
-        "domain_origin_y" : domain_origin_y,
-        "domain_size_x" : domain_size_x,
-        "domain_size_y" : domain_size_y
-    }
-    setup.update( extra_parameters )
-
 def build_distributed_domain_json( setup ):
     import json
     import numpy as np
@@ -427,38 +408,15 @@ def build_distributed_domain_json_string( setup ):
     return json.dumps( data, indent=8, default=json_converter )
 
 def write_simulation_params( setup ):
+    with open( 'template/config_template.jsonc', 'r' ) as file:
+        config_file = file.read()
 
-    # write parameters to config file
-    with open( 'template/config_template.jsonc', 'r' ) as file :
-      config_file = file.read()
-
-    config_file = config_file.replace( 'placeholderSearchRadius', str( round( setup[ "search_radius" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainOrigin-x', str( round( setup[ "domain_origin_x" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainOrigin-y', str( round( setup[ "domain_origin_y" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderDomainSize-x', str( round( setup[ "domain_size_x" ], 7  ) ) )
-    config_file = config_file.replace( 'placeholderDomainSize-y', str( round( setup[ "domain_size_y" ], 7  ) ) )
-
-    config_file = config_file.replace( 'placeholderInitParticleDistance', str( setup[ "dp" ] ) )
-    config_file = config_file.replace( 'placeholderSmoothingLength', str( round( setup[ "smoothing_length" ], 7 ) ) )
-    config_file = config_file.replace( 'placeholderMass', str( setup[ "particle_mass" ] ) )
-    config_file = config_file.replace( 'placeholderSpeedOfSound', str( setup[ "speed_of_sound" ] ) )
-    config_file = config_file.replace( 'placeholderDensity', str( setup[ "density" ] ) )
-    config_file = config_file.replace( 'placeholderTimeStep', str( setup[ "time_step" ] ) )
-    config_file = config_file.replace( 'placeholderFluidParticles', str( setup[ "fluid_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedFluidParticles', str( 2 * setup[ "fluid_n" ] ) )
-    config_file = config_file.replace( 'placeholderBoundaryParticles', str( setup[ "boundary_n" ] ) )
-    config_file = config_file.replace( 'placeholderAllocatedBoundaryParticles', str( setup[ "boundary_n" ] ) )
-
-    config_file = config_file.replace( 'placeholderNumberOfSubdomains', str( setup[ "subdomains_x" ] * setup[ "subdomains_y" ]  ) )
-    config_file = config_file.replace( 'placeholderSubdomains-x', str( setup[ "subdomains_x" ] ) )
-    config_file = config_file.replace( 'placeholderSubdomains-y', str( setup[ "subdomains_y" ] ) )
-
-    # Replace distributed domain placeholder with generated JSON content
-    dd_json = build_distributed_domain_json_string( setup )
+    config_file = cf.safe_replace( config_file, cf.ini_replacements, setup )
+    dd_json = build_distributed_domain_json_string( setup ).strip()[ 1:-1 ]
     config_file = config_file.replace( 'placeholderDistributedDomainContent', dd_json )
 
     with open( 'sources/config.jsonc', 'w' ) as file:
-      file.write( config_file )
+        file.write( config_file )
 
 def write_distributed_domain_params( setup ):
     import json
@@ -552,11 +510,14 @@ if __name__ == "__main__":
     box_rx, box_ry = generate_dam_break_boundary_particles( dambreak_setup )
 
     # setup parameters
-    compute_domain_size( dambreak_setup )
+    computeDomainSize.compute_domain_size( dambreak_setup )
 
     # split to subdomains
     generate_subdomains_data( dambreak_setup, fluid_rx, fluid_ry, box_rx, box_ry )
     split_to_subdomains( dambreak_setup, fluid_rx, fluid_ry, box_rx, box_ry )
+
+    dambreak_setup[ "allocated_fluid_n" ] = 2 * dambreak_setup[ "fluid_n" ]
+    dambreak_setup[ "allocated_boundary_n" ] = dambreak_setup[ "boundary_n" ]
 
     print("Complete example setup:")
     pprint( dambreak_setup )

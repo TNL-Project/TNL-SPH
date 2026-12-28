@@ -6,6 +6,7 @@ sys.path.append('../../../src/tools')
 import saveParticlesVTK
 import domainGrid
 import writeInitConfigFile as cf
+import computeDomainSize
 
 def generate_channel_fluid_particles( setup ):
     dp = setup[ "dp" ]
@@ -108,26 +109,6 @@ def generate_channel_open_boundary_particles( setup, prefix ):
     saveParticlesVTK.save_polydata( inletToWrite, "sources/openchannel_" + prefix + ".vtk" )
     setup[ prefix + "_n" ] = patch_n
 
-def compute_domain_size( setup ):
-    search_radius = setup[ "search_radius" ]
-
-    # Resize domain by one layer of cells
-    eps = 1.005
-    domain_origin_x = eps * ( setup[ "domain_origin_x" ] - search_radius )
-    domain_origin_y = eps * ( setup[ "domain_origin_y" ] - search_radius )
-    domain_end_x = eps * ( setup[ "domain_end_x" ] + search_radius )
-    domain_end_y = eps * ( setup[ "domain_end_y" ] + search_radius )
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-
-    extra_parameters = {
-        "domain_origin_x" : domain_origin_x,
-        "domain_origin_y" : domain_origin_y,
-        "domain_size_x" : domain_size_x,
-        "domain_size_y" : domain_size_y
-    }
-    setup.update( extra_parameters )
-
 
 def write_domain_background_grid( setup ):
     domainGrid.write_domain_grid( setup, "sources/openchannel_grid.vtk" )
@@ -211,7 +192,7 @@ if __name__ == "__main__":
     generate_channel_open_boundary_particles( openchannel_setup, "outlet" )
 
     # setup parameters
-    compute_domain_size( openchannel_setup )
+    computeDomainSize.compute_domain_size( openchannel_setup )
 
     print( "Complete example setup:" )
     pprint( openchannel_setup )

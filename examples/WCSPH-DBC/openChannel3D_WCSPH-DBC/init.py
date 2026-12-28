@@ -7,6 +7,8 @@ sys.path.append('../../../src/tools')
 import saveParticlesVTK
 import domainGrid
 import writeInitConfigFile as cf
+import computeDomainSize
+import initialCondifionFunctions as ic
 
 def velocity_profile_parabolic_in_y( r_x, r_y, r_z, setup ):
     parabolic_level = 0.04
@@ -85,8 +87,7 @@ def generate_channel_fluid_particles( setup ):
                 fluid_vy.append( v_y )
                 fluid_vz.append( v_z )
 
-                hydrostaticPressure = rho0 * 9.81 * ( setup[ 'channel_height' ] - fluid_rz[ -1 ] )
-                hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
+                hydrostaticDensity = ic.hydrostatic_density( fluid_rz[ -1 ], setup[ 'channel_height' ], rho0, speed_of_sound )
                 fluid_density.append( hydrostaticDensity )
 
     fluid_n = len( fluid_rx )
@@ -125,8 +126,7 @@ def generate_channel_boundary_particles( setup ):
                 ghost_ry.append( 0. )
                 ghost_rz.append( 0. )
 
-                hydrostaticPressure = rho0 * 9.81 * ( setup[ 'channel_height' ] - box_rz[ -1 ] )
-                hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
+                hydrostaticDensity = ic.hydrostatic_density( box_rz[ -1 ], setup[ 'channel_height' ], rho0, speed_of_sound )
                 box_density.append( hydrostaticDensity )
 
     # left wall
@@ -140,8 +140,7 @@ def generate_channel_boundary_particles( setup ):
                 ghost_ry.append( 0. )
                 ghost_rz.append( 0. )
 
-                hydrostaticPressure = rho0 * 9.81 * ( setup[ 'channel_height' ] - box_rz[ -1 ] )
-                hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
+                hydrostaticDensity = ic.hydrostatic_density( box_rz[ -1 ], setup[ 'channel_height' ], rho0, speed_of_sound )
                 box_density.append( hydrostaticDensity )
 
     # right wall
@@ -155,8 +154,7 @@ def generate_channel_boundary_particles( setup ):
                 ghost_ry.append( 0. )
                 ghost_rz.append( 0. )
 
-                hydrostaticPressure = rho0 * 9.81 * ( setup[ 'channel_height' ] - box_rz[ -1 ] )
-                hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
+                hydrostaticDensity = ic.hydrostatic_density( box_rz[ -1 ], setup[ 'channel_height' ], rho0, speed_of_sound )
                 box_density.append( hydrostaticDensity )
 
     # generate corner lines
@@ -171,8 +169,7 @@ def generate_channel_boundary_particles( setup ):
                 ghost_ry.append( 0. )
                 ghost_rz.append( 0. )
 
-                hydrostaticPressure = rho0 * 9.81 * ( setup[ 'channel_height' ] - box_rz[ -1 ] )
-                hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
+                hydrostaticDensity = ic.hydrostatic_density( box_rz[ -1 ], setup[ 'channel_height' ], rho0, speed_of_sound )
                 box_density.append( hydrostaticDensity )
 
     generate90degCorner( 0, 0., -1, -1 )
@@ -226,8 +223,7 @@ def generate_channel_open_boundary_particles( setup, prefix ):
                 patch_vy.append( v_y )
                 patch_vz.append( v_z )
 
-                hydrostaticPressure = rho0 * 9.81 * ( setup[ 'channel_height' ] - patch_rz[ -1 ] )
-                hydrostaticDensity = ( ( hydrostaticPressure / ( speed_of_sound** 2 * rho0 / 7 ) + 1 )**( 1./7. ) )  * rho0
+                hydrostaticDensity = ic.hydrostatic_density( patch_rz[ -1 ], setup[ 'channel_height' ], rho0, speed_of_sound )
                 patch_density.append( hydrostaticDensity )
 
     patch_n = len( patch_rx )
@@ -242,31 +238,6 @@ def generate_channel_open_boundary_particles( setup, prefix ):
     saveParticlesVTK.save_polydata( inletToWrite, "sources/openchannel_" + prefix + ".vtk" )
 
     setup[ prefix + "_n" ] = patch_n
-
-def compute_domain_size( setup ):
-    search_radius = setup[ "search_radius" ]
-
-    # Resize domain by one layer of cells
-    eps = 1.005
-    domain_origin_x = eps * ( setup[ "domain_origin_x" ] - search_radius )
-    domain_origin_y = eps * ( setup[ "domain_origin_y" ] - search_radius )
-    domain_origin_z = eps * ( setup[ "domain_origin_z" ] - search_radius )
-    domain_end_x = eps * ( setup[ "domain_end_x" ] + search_radius )
-    domain_end_y = eps * ( setup[ "domain_end_y" ] + search_radius )
-    domain_end_z = eps * ( setup[ "domain_end_z" ] + search_radius )
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-    domain_size_z = domain_end_z - domain_origin_z
-
-    extra_parameters = {
-        "domain_origin_x" : domain_origin_x,
-        "domain_origin_y" : domain_origin_y,
-        "domain_origin_z" : domain_origin_z,
-        "domain_size_x" : domain_size_x,
-        "domain_size_y" : domain_size_y,
-        "domain_size_z" : domain_size_z,
-    }
-    setup.update( extra_parameters )
 
 def write_simulation_params( setup ):
     dp = setup[ "dp" ]
@@ -377,7 +348,7 @@ if __name__ == "__main__":
     generate_channel_open_boundary_particles( openchannel_setup, "outlet" )
 
     # setup parameters
-    compute_domain_size( openchannel_setup )
+    computeDomainSize.compute_domain_size( openchannel_setup )
 
     print( openchannel_setup )
     # write simulation params

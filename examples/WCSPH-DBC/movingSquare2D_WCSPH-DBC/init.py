@@ -3,12 +3,13 @@
 import numpy as np
 import sys
 import os
-import math
 import argparse
 from pprint import pprint
 
 sys.path.append('../../../src/tools')
 import saveParticlesVTK
+import writeInitConfigFile as cf
+import computeDomainSize
 
 def generate_moving_square_fluid_particles(setup):
     fluid_rx = []; fluid_ry = []
@@ -246,67 +247,6 @@ def generate_moving_square_boundary_particles(setup):
     setup["domain_end_y"] = max(box_ry)
 
 
-def compute_domain_size(setup):
-    search_radius = setup["search_radius"]
-    eps = 1.2  # safety margin
-    domain_origin_x = setup["domain_origin_x"] - eps * search_radius
-    domain_origin_y = setup["domain_origin_y"] - eps * search_radius
-    domain_end_x = setup["domain_end_x"] + eps * search_radius
-    domain_end_y = setup["domain_end_y"] + eps * search_radius
-
-    domain_size_x = domain_end_x - domain_origin_x
-    domain_size_y = domain_end_y - domain_origin_y
-
-    extra = {
-        "domain_origin_x": domain_origin_x,
-        "domain_origin_y": domain_origin_y,
-        "domain_size_x": domain_size_x,
-        "domain_size_y": domain_size_y,
-    }
-    setup.update(extra)
-
-
-def write_simulation_params(setup):
-    with open('template/config_template.jsonc', 'r') as file:
-        config_file = file.read()
-
-    config_file = config_file.replace('placeholderSearchRadius', f'{setup["search_radius"]}')
-    config_file = config_file.replace('placeholderDomainOrigin-x', f'{setup["domain_origin_x"]:.5f}')
-    config_file = config_file.replace('placeholderDomainOrigin-y', f'{setup["domain_origin_y"]:.5f}')
-    config_file = config_file.replace('placeholderDomainSize-x', f'{setup["domain_size_x"]:.5f}')
-    config_file = config_file.replace('placeholderDomainSize-y', f'{setup["domain_size_y"]:.5f}')
-
-    config_file = config_file.replace('placeholderInitParticleDistance', f'{setup["dp"]}')
-    config_file = config_file.replace('placeholderSmoothingLength', f'{setup["smoothing_length"]}')
-    config_file = config_file.replace('placeholderMass', f'{setup["particle_mass"]}')
-    config_file = config_file.replace('placeholderBoundaryElementSize', f'{setup["dp"]}')
-    config_file = config_file.replace('placeholderSpeedOfSound', f'{setup["speed_of_sound"]}')
-    config_file = config_file.replace('placeholderDensity', f'{setup["density"]}')
-    config_file = config_file.replace('placeholderTimeStep', f'{setup["time_step"]}')
-    config_file = config_file.replace('placeholderCFL', f'{setup["cfl"]}')
-    config_file = config_file.replace('placeholderAlpha', f'{setup["alpha"]}')
-    config_file = config_file.replace('placeholderDynamicViscosity', f'{setup["dynamic_viscosity"]}')
-    config_file = config_file.replace('placeholderFluidParticles', f'{setup["fluid_n"]}')
-    config_file = config_file.replace('placeholderAllocatedFluidParticles', f'{setup["fluid_n"]}')
-    config_file = config_file.replace('placeholderBoundaryParticles', f'{setup["boundary_n"]}')
-    config_file = config_file.replace('placeholderAllocatedBoundaryParticles', f'{setup["boundary_n"]}')
-
-    with open('sources/config.jsonc', 'w') as file:
-        file.write(config_file)
-
-    # Header file (if needed)
-    with open('template/config_template.h', 'r') as file:
-        config_file = file.read()
-
-    config_file = config_file.replace('#placeholderBoundaryCorrection', setup["bc_correction"])
-    config_file = config_file.replace('#placeholderDiffusiveTerm', setup["diffusive_term"])
-    config_file = config_file.replace('#placeholderViscosTerm', setup["viscous_term"])
-    config_file = config_file.replace('#placeholderTimeIntegration', setup["time_integration"])
-
-    with open('template/config.h', 'w') as file:
-        file.write(config_file)
-
-
 if __name__ == "__main__":
     argparser = argparse.ArgumentParser(description="Moving square in channel (SPHERIC benchmark 06) initial condition generator")
 
@@ -380,12 +320,12 @@ if __name__ == "__main__":
     generate_moving_square_boundary_particles(setup)
 
     # Compute domain
-    compute_domain_size(setup)
+    computeDomainSize.compute_domain_size(setup, eps=1.0, search_radius_factor=1.2)
 
     print("Final setup:")
     pprint(setup)
 
     # Write configuration files
-    write_simulation_params(setup)
+    cf.write_simulation_params(setup)
 
     print("Particle generation and configuration completed.")

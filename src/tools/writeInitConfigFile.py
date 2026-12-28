@@ -1,56 +1,62 @@
 import json
 import os
-import json
-import numpy as np
 
 import numpy as np
 
 ini_replacements = [
-   # (placeholder,                          setup key,               format spec)
-   ("placeholderSearchRadius",              "search_radius",         ""),
-   ("placeholderDomainOrigin-x",            "domain_origin_x",       ".7f"),
-   ("placeholderDomainOrigin-y",            "domain_origin_y",       ".7f"),
-   ("placeholderDomainOrigin-z",            "domain_origin_z",       ".7f"),
-   ("placeholderDomainSize-x",              "domain_size_x",         ".7f"),
-   ("placeholderDomainSize-y",              "domain_size_y",         ".7f"),
-   ("placeholderDomainSize-z",              "domain_size_z",         ".7f"),
-   ("placeholderInitParticleDistance",      "dp",                    ""),
-   ("placeholderSmoothingLength",           "smoothing_length",      ""),
-   ("placeholderMass",                      "particle_mass",         ""),
-   ("placeholderBoundaryMass",              "particle_mass",         ""),
-   ("placeholderBoundaryElementSize",       "boundary_element_size", ""),
-   ("placeholderSpeedOfSound",              "speed_of_sound",        ""),
-   ("placeholderDensity",                   "density",               ""),
-   ("placeholderTimeStep",                  "time_step",             ""),
-   ("placeholderNumberOfSubdomains",        "number_of_subdomains",  ""),
-   ("placeholderCFL",                       "cfl",                   ""),
-   ("placeholderAlpha",                     "alpha",                 ""),
-   ("placeholderDynamicViscosity",          "dynamic_viscosity",     ""),
-   ("placeholderFluidParticles",            "fluid_n",               ""),
-   ("placeholderAllocatedFluidParticles",   "allocated_fluid_n",     ""),
-   ("placeholderBoundaryParticles",         "boundary_n",            ""),
-   ("placeholderAllocatedBoundaryParticles","allocated_boundary_n",  ""),
-   ("placeholderSubdomains-x",              "subdomains_x",          ""),
-   ("placeholderSubdomains-y",              "subdomains_y",          ""),
-   ("placeholderSubdomains-z",              "subdomains_z",          ""),
-   ("placeholderBccElasticFact",            "bcc_elastic_fact",      ""),
-   ("placeholderBccRboxFact",               "bcc_rbox_fact",         ""),
-   ("placeholderBccMindistFact",            "bcc_mindist_fact",      ""),
+   # (placeholder,                          setup key,                  format spec)
+   ("placeholderSearchRadius",              "search_radius",            ""),
+   ("placeholderDomainOrigin-x",            "domain_origin_x",          ".7f"),
+   ("placeholderDomainOrigin-y",            "domain_origin_y",          ".7f"),
+   ("placeholderDomainOrigin-z",            "domain_origin_z",          ".7f"),
+   ("placeholderDomainSize-x",              "domain_size_x",            ".7f"),
+   ("placeholderDomainSize-y",              "domain_size_y",            ".7f"),
+   ("placeholderDomainSize-z",              "domain_size_z",            ".7f"),
+   ("placeholderInitParticleDistance",      "dp",                       ""),
+   ("placeholderSmoothingLength",           "smoothing_length",         ""),
+   ("placeholderMass",                      "particle_mass",            ""),
+   ("placeholderBoundaryMass",              "particle_mass",            ""),
+   ("placeholderBoundaryElementSize",       "boundary_element_size",    ""),
+   ("placeholderSpeedOfSound",              "speed_of_sound",           ""),
+   ("placeholderDensity",                   "density",                  ""),
+   ("placeholderTimeStep",                  "time_step",                ""),
+   ("placeholderNumberOfSubdomains",        "number_of_subdomains",     ""),
+   ("placeholderCFL",                       "cfl",                      ""),
+   ("placeholderAlpha",                     "alpha",                    ""),
+   ("placeholderDynamicViscosity",          "dynamic_viscosity",        ""),
+   ("placeholderFluidParticles",            "fluid_n",                  ""),
+   ("placeholderAllocatedFluidParticles",   "allocated_fluid_n",        ""),
+   ("placeholderBoundaryParticles",         "boundary_n",               ""),
+   ("placeholderAllocatedBoundaryParticles","allocated_boundary_n",     ""),
+   ("placeholderSubdomains-x",              "subdomains_x",             ""),
+   ("placeholderSubdomains-y",              "subdomains_y",             ""),
+   ("placeholderSubdomains-z",              "subdomains_z",             ""),
+   ("placeholderBccElasticFact",            "bcc_elastic_fact",         ""),
+   ("placeholderBccRboxFact",               "bcc_rbox_fact",            ""),
+   ("placeholderBccMindistFact",            "bcc_mindist_fact",         ""),
+   ("placeholderBackroundPressure",         "background_pressure",      ""),
+   ("placeholderFilteringInterval",         "filtering_steps_interval", ""),
+   ("placeholderSpeedOfSoundBulk",          "speed_of_sound_bulk",      ""),
+   ("placeholderSpeedOfSoundShear",         "speed_of_sound_shear",     ""),
+   ("placeholderTau",                       "tau",                      ""),
 ]
 
 header_replacements = [
-   # (placeholder,                          setup key,               format spec)
-   ("#placeholderBoundaryConditionsType",   "bc_type",               ""),
-   ("#placeholderBoundaryCorrection",       "bc_correction",         ""),
-   ("#placeholderDiffusiveTerm",            "diffusive_term",        ""),
-   ("#placeholderViscosTerm",               "viscous_term",          ""),
-   ("#placeholderTimeIntegration",          "time_integration",      ""),
+   # (placeholder,                          setup key,                  format spec)
+   ("#placeholderBoundaryConditionsType",   "bc_type",                  ""),
+   ("#placeholderBoundaryCorrection",       "bc_correction",            ""),
+   ("#placeholderDiffusiveTerm",            "diffusive_term",           ""),
+   ("#placeholderViscosTerm",               "viscous_term",             ""),
+   ("#placeholderTimeIntegration",          "time_integration",         ""),
+   ("#placeholderPressureGradient",         "grad_p",                   ""),
+   ("#placeholderPst",                      "pst",                      ""),
+   ("#placeholderDensityFilter",            "density_filter",           ""),
 ]
 
 mt_repmacements = [
-   # (placeholder,                          setup key,           format spec)
-   ("placeholderInitParticleDistance",      "dp",                    ""),
-   ("placeholderSmoothingLength",           "smoothing_length",      ""),
+   # (placeholder,                          setup key,                  format spec)
+   ("placeholderInitParticleDistance",      "dp",                       ""),
+   ("placeholderSmoothingLength",           "smoothing_length",         ""),
 ]
 
 def safe_replace(text: str, replacements: list, setup: dict) -> str:
@@ -60,24 +66,31 @@ def safe_replace(text: str, replacements: list, setup: dict) -> str:
          text = text.replace(placeholder, format(value, fmt))
    return text
 
-def write_simulation_params(setup: dict) -> None:
-   # Build a config-writing copy with standardized keys and defaults so the
-   # caller's setup dict is not polluted (keeps JSON dumps stable).
+def _prepare_config_setup(setup: dict) -> dict:
    cfg_setup = dict(setup)
-   # Support fluid_points_count as an alias for fluid_n
    if "fluid_n" not in cfg_setup and "fluid_points_count" in cfg_setup:
       cfg_setup["fluid_n"] = cfg_setup["fluid_points_count"]
    if "smoothing_length" not in cfg_setup and "smoothing_lenght" in cfg_setup:
       cfg_setup["smoothing_length"] = cfg_setup["smoothing_lenght"]
-   # Default allocation counts to the particle counts (1x) when not given.
    cfg_setup.setdefault("allocated_fluid_n", cfg_setup.get("fluid_n", 0))
    cfg_setup.setdefault("allocated_boundary_n", cfg_setup.get("boundary_n", 0))
    cfg_setup.setdefault("boundary_element_size", 0)
+   return cfg_setup
 
+
+def _write_config(template_path: str, output_path: str, setup: dict, replacements: list) -> None:
+   with open(template_path, "r") as f:
+      cfg = safe_replace(f.read(), replacements, setup)
+   with open(output_path, "w") as f:
+      f.write(cfg)
+
+
+def write_simulation_params(setup: dict) -> None:
+   cfg_setup = _prepare_config_setup(setup)
    with open("template/config_template.jsonc", "r") as f:
       cfg = safe_replace(f.read(), ini_replacements, cfg_setup)
 
-   # Handle the open-boundary-patches count placeholder.  When patches exist,
+   # Handle the open-boundary-patches count placeholder. When patches exist,
    # emit a valid JSONC reference to the external open-boundary config file.
    if "placeholderNumberOfOpenBoundaryPatches" in cfg:
       patches = cfg_setup.get("open_boundary_patches", [])
@@ -95,6 +108,70 @@ def write_simulation_params(setup: dict) -> None:
          hdr = safe_replace(f.read(), header_replacements, setup)
       with open("template/config.h", "w") as f:
          f.write(hdr)
+
+
+def write_filebased_simulation_params(setup: dict) -> None:
+   _write_config(
+      "template/config_filebased_template.jsonc",
+      "sources/config_filebased.jsonc",
+      _prepare_config_setup(setup),
+      ini_replacements,
+   )
+
+
+def write_periodic_boundary_params(
+   setup: dict,
+   output_path: str = "sources/config-periodic-boundary.jsonc",
+   particles_filename_pattern: str = "sources/openchannel_{patch}.vtk",
+) -> None:
+   patches = setup.get("periodic_boundary_patches", [])
+   if not patches:
+      with open(output_path, "w") as f:
+         f.write("{}\n")
+      return
+
+   dp = setup["dp"]
+   pad = 4 * " "
+   lines = ["{", f'{pad}"buffers": {{']
+   for i, patch in enumerate(patches, start=1):
+      n = int(setup[f"{patch}_n"])
+      allocated_n = int(setup.get(f"allocated_{patch}_n", 2 * n))
+      paired_buffer = i % len(patches) + 1
+      orientation_x = float(setup.get(f"{patch}_orientation_x", 0.0))
+      orientation_y = float(setup.get(f"{patch}_orientation_y", 0.0))
+      position_x = float(setup[f"{patch}_position_x"]) + orientation_x * dp / 2
+      position_y = float(setup[f"{patch}_position_y"])
+      position2_y = position_y + float(setup[f"{patch}_height"]) - dp / 2
+      width = float(setup[f"{patch}_width"])
+      shift_x = float(setup.get(f"{patch}_shift_vector_x", 0.0))
+      shift_y = float(setup.get(f"{patch}_shift_vector_y", 0.0))
+
+      buffer_lines = [
+         f"// Buffer {i} - {patch}",
+         '"type": "periodic",',
+         f'"pairedPeriodicBuffer": {paired_buffer},',
+         f'"particles": "{particles_filename_pattern.format(patch=patch)}",',
+         f'"numberOfParticles": {n},',
+         f'"numberOfAllocatedParticles": {allocated_n},',
+         f'"identifier": "{patch}",',
+         f'"orientation-x": {orientation_x:.7f},',
+         f'"orientation-y": {orientation_y:.7f},',
+         f'"position1-x": {position_x:.7f},',
+         f'"position1-y": {position_y:.7f},',
+         f'"position2-x": {position_x:.7f},',
+         f'"position2-y": {position2_y:.7f},',
+         f'"bufferWidth": {width:.7f},',
+         f'"shiftVector-x": {shift_x:.7f},',
+         f'"shiftVector-y": {shift_y:.7f}',
+      ]
+      lines.append(f'{2 * pad}"buffer{i}": {{')
+      lines.extend(3 * pad + line for line in buffer_lines)
+      lines.append(f"{2 * pad}}},")
+
+   lines[-1] = lines[-1][:-1]
+   lines.extend((f"{pad}}}", "}"))
+   with open(output_path, "w") as f:
+      f.write("\n".join(lines) + "\n")
 
 def write_open_boundary_params(
    setup: dict,
@@ -165,16 +242,22 @@ def write_open_boundary_params(
 
 
 def write_measuretool_params(setup: dict) -> None:
-    with open("template/config-measuretool_template.jsonc", "r") as f:
-        cfg = safe_replace(f.read(), mt_repmacements, setup)
-    with open("sources/config-measuretool.jsonc", "w") as f:
-        f.write(cfg)
+   _write_config(
+      "template/config-measuretool_template.jsonc",
+      "sources/config-measuretool.jsonc",
+      setup,
+      mt_repmacements,
+   )
 
-def write_user_defined_params(setup: dict, udp_replacements = []) -> None:
-    with open("template/config-user-defined_template.jsonc", "r") as f:
-        cfg = safe_replace(f.read(), udp_replacements, setup)
-    with open("sources/config-user-defined.jsonc", "w") as f:
-        f.write(cfg)
+
+def write_user_defined_params(setup: dict, udp_replacements=None) -> None:
+   replacements = [] if udp_replacements is None else udp_replacements
+   _write_config(
+      "template/config-user-defined_template.jsonc",
+      "sources/config-user-defined.jsonc",
+      setup,
+      replacements,
+   )
 
 def save_params_to_json(data: dict, filename: str):
    #FIX: We need to somehow deal with the
